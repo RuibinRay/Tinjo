@@ -1,0 +1,301 @@
+/* Tin Jo — themed rooms page. Loaded after styles.css, which brings the palette, type, header, footer and buttons.
+   One restaurant, many worlds: every room is shown whole, on its own colour, behind the thing you open to enter it. */
+
+.sal .site-nav a[aria-current="page"]::after { transform: scaleX(1); }
+
+/* Top: the title and one sliver of every room */
+.sal-top { padding-top: clamp(32px, 5vw, 80px); }
+.sal-top-text {
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px clamp(24px, 4vw, 64px);
+  align-items: end; padding: 0 var(--m);
+}
+.sal-top h1 { font-size: clamp(2.75rem, 6.2vw, 6.5rem); font-weight: 400; letter-spacing: -0.04em; line-height: .96; color: var(--brass-light); }
+:lang(zh-Hans) .sal-top h1 { letter-spacing: 0; line-height: 1.12; font-weight: 500; }
+.sal-top .lede { max-width: 34ch; }
+.sal-intro { max-width: 46ch; margin-top: 14px; color: var(--muted); }
+.sal-slices { display: flex; gap: 6px; margin-top: clamp(28px, 4vw, 64px); padding: 0 var(--m); height: clamp(300px, 54svh, 600px); }
+.slice {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--field); color: var(--ivory); text-decoration: none; border-radius: var(--r-sm);
+  transition: flex-grow .6s var(--ease);
+}
+.slice img { flex: 1 1 0; min-height: 0; width: 100%; height: auto; object-fit: cover; transition: transform .9s var(--ease); }
+.slice span {
+  flex: none; padding: 12px 14px 14px; font-family: var(--display); font-variation-settings: "SOFT" 100;
+  font-size: clamp(1rem, 1.35vw, 1.3125rem); font-weight: 500; letter-spacing: -0.015em; line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.slice:hover, .slice:focus-visible { flex-grow: 3.4; }
+.slice:hover img { transform: scale(1.03); }
+.js .slice { animation: rise .9s var(--ease) both; }
+.js .slice:nth-child(2) { animation-delay: .06s; } .js .slice:nth-child(3) { animation-delay: .12s; }
+.js .slice:nth-child(4) { animation-delay: .18s; } .js .slice:nth-child(5) { animation-delay: .24s; }
+.js .slice:nth-child(6) { animation-delay: .30s; } .js .slice:nth-child(7) { animation-delay: .36s; }
+
+/* The room index stays under the header while the chapters pass */
+.sal-index {
+  position: sticky; top: var(--header); z-index: 40; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  margin-top: clamp(28px, 4vw, 56px); padding: 8px var(--m); background: var(--ground);
+}
+.sal-index::-webkit-scrollbar { display: none; }
+.sal-index a {
+  flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: var(--r-sm);
+  background: var(--surface-2); color: var(--ivory); text-decoration: none; font-size: var(--t5); font-weight: 600;
+  transition: background-color .18s var(--ease), color .18s var(--ease);
+}
+.sal-index a:hover { background: var(--forest); }
+.sal-index a[aria-current="true"] { background: var(--brass); color: var(--night); }
+
+/* A chapter: the room's own colour, its photograph from edge to edge, its words, the rest of its photographs */
+.ch {
+  --field: var(--room-china);
+  position: relative; background: var(--field); color: var(--ivory); overflow-x: clip;
+  scroll-margin-top: calc(var(--header) + 54px);
+}
+.ch-india { --field: var(--room-india); } .ch-indonesia { --field: var(--room-indonesia); }
+.ch-japan { --field: var(--room-japan); } .ch-thailand { --field: var(--room-thailand); }
+.ch-bambu { --field: var(--room-bambu); } .ch-nandini { --field: var(--room-bar); }
+
+/* --p runs 0 → 1 as the stage scrolls into view (set by the script); 1 is the resting, open state */
+.ch-stage { --p: 1; position: relative; overflow: hidden; background: var(--ground) center / cover no-repeat; }
+.ch-hero { position: relative; margin: 0; }
+.ch-pan img { display: block; width: 100%; height: auto; aspect-ratio: 2048 / 928; object-fit: cover; }
+.ch-hero .ch-zoom {
+  position: absolute; right: clamp(12px, 1.6vw, 24px); bottom: clamp(12px, 1.6vw, 24px); z-index: 5;
+  width: auto; min-height: 44px; padding: 8px 16px; border: 0; border-radius: var(--r-sm);
+  background: var(--ground); color: var(--ivory); font-size: var(--t5); font-weight: 600;
+  transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease);
+}
+.ch-hero .ch-zoom:hover { background: var(--ivory); color: var(--night); transform: translateY(-2px); }
+.ch-hint { display: none; }
+.ch-stage > img, .ch-stage > div { pointer-events: none; }
+
+/* China: two carved lattice doors slide apart */
+.ch-china .ch-stage { background-image: url(../assets/img/deco/CHN-A06.webp); }
+.door { position: absolute; top: 0; bottom: 0; z-index: 2; width: 50%; background: url(../assets/img/deco/CHN-A03.webp) 0 0 / 100% 50% repeat-y; will-change: transform; }
+.door-l { left: 0; transform: translateX(calc(var(--p) * -93%)); }
+.door-r { right: 0; transform: translateX(calc(var(--p) * 93%)); }
+
+/* India: burgundy curtains, then the cream drapes inside them, are drawn back */
+.ch-india .ch-stage { background-image: url(../assets/img/deco/IND-A05.webp); }
+.drape { position: absolute; top: 0; z-index: 2; height: 100%; width: auto; will-change: transform; }
+.drape-l1 { left: -1%; transform: translateX(calc((1 - var(--p)) * 150%)); }
+.drape-l2 { left: 6%; transform: translateX(calc((1 - max(0, (var(--p) - .2) / .8)) * 230%)); }
+.drape-r1 { right: -1%; transform: translateX(calc((1 - var(--p)) * -150%)) scaleX(-1); }
+.drape-r2 { right: 6%; transform: translateX(calc((1 - max(0, (var(--p) - .2) / .8)) * -230%)) scaleX(-1); }
+
+/* Indonesia: a pair of arched teak shutters swings open */
+.leaves { position: absolute; inset: 0; z-index: 2; perspective: 1600px; }
+.leaf { position: absolute; top: 0; height: 100%; width: auto; will-change: transform; backface-visibility: hidden; }
+.leaf-l { right: 50%; transform-origin: 0 50%; transform: translateX(calc(var(--p) * -14vw)) rotateY(calc(var(--p) * -74deg)); }
+.leaf-r { left: 50%; transform-origin: 100% 50%; transform: translateX(calc(var(--p) * 14vw)) rotateY(calc(var(--p) * 74deg)); }
+
+/* Japan: four shoji screens slide to the sides */
+.shoji { position: absolute; top: 0; z-index: 2; height: 100%; width: auto; aspect-ratio: 361 / 1000; will-change: transform; }
+.shoji-1 { left: calc(50% - 32.4vw); transform: translateX(calc(var(--p) * -19vw)); }
+.shoji-2 { left: calc(50% - 16.2vw); transform: translateX(calc(var(--p) * -29vw)); z-index: 3; }
+.shoji-3 { left: 50%; transform: translateX(calc(var(--p) * 29vw)); z-index: 3; }
+.shoji-4 { left: calc(50% + 16.2vw); transform: translateX(calc(var(--p) * 19vw)); }
+
+/* Thailand: the terracotta wall opens like the arched doorway in the room */
+.ch-thailand .ch-stage { background-image: url(../assets/img/deco/THA-A05.webp); }
+.ch-thailand .ch-hero {
+  clip-path: inset(calc((1 - var(--p)) * 7%) calc((1 - var(--p)) * 35%) 0 round calc((1 - var(--p)) * 17vw) calc((1 - var(--p)) * 17vw) 0 0);
+}
+
+/* Bamboo Room: the cane and the palms part */
+.ch-bambu .ch-stage { background-image: url(../assets/img/deco/BAM-A06.webp); }
+.cane { position: absolute; top: 0; bottom: 0; z-index: 2; width: 34%; background: url(../assets/img/deco/BAM-A02.webp) 0 0 / auto 100% repeat-x; will-change: transform; }
+.cane-l { left: 0; transform: translateX(calc(var(--p) * -88%)); }
+.cane-r { right: 0; background-position: 100% 0; transform: translateX(calc(var(--p) * 88%)); }
+.frond { position: absolute; bottom: -12%; z-index: 3; width: 30%; height: auto; will-change: transform; }
+.frond-l { left: -5%; transform-origin: 20% 100%; transform: translateX(calc((1 - var(--p)) * 70%)) rotate(calc((1 - var(--p)) * 16deg)); }
+.frond-r { right: -5%; transform-origin: 80% 100%; transform: translateX(calc((1 - var(--p)) * -70%)) rotate(calc((1 - var(--p)) * -16deg)) scaleX(-1); }
+
+/* Nandini Lounge: the photograph is drawn across the red wall, behind the edge of the bar */
+.ch-nandini .ch-stage { background-image: url(../assets/img/deco/NAN-A05.webp); }
+.ch-nandini .ch-hero { clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0); }
+.counter { position: absolute; left: 0; bottom: 4%; z-index: 3; width: 46vw; height: auto; transform: translateX(calc(var(--p) * 130vw - 28vw)); will-change: transform; }
+
+/* Words */
+.ch-info { position: relative; display: grid; gap: 24px clamp(24px, 4vw, 64px); align-items: start; padding: clamp(28px, 3.8vw, 60px) var(--m) 0; }
+.ch h2 { font-size: clamp(2.75rem, 6.4vw, 6.5rem); font-weight: 400; letter-spacing: -0.04em; line-height: .96; color: var(--brass-light); }
+:lang(zh-Hans) .ch h2 { letter-spacing: 0; line-height: 1.1; font-weight: 500; }
+.ch-count { margin-top: 14px; font-weight: 600; }
+.ch-desc { max-width: 40ch; font-size: var(--t3); line-height: 1.38; }
+.ch-detail { max-width: 46ch; margin-top: 12px; font-weight: 600; color: var(--brass-light); }
+.ch-fact { max-width: 46ch; margin-top: 8px; }
+.ch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: clamp(20px, 2.4vw, 34px); }
+.ch-props { position: relative; display: flex; gap: 16px; }
+.prop { display: block; height: auto; }
+.sway { transform-origin: 50% 0; animation: sway 8s ease-in-out infinite alternate; }
+.calm .sway { animation: none; }
+.crest { width: min(60%, 300px); margin-bottom: clamp(12px, 1.4vw, 20px); }
+
+/* Photographs */
+.ch-gallery { display: grid; gap: 8px; padding: clamp(28px, 3.8vw, 60px) var(--m) 0; }
+.shot { display: block; width: 100%; padding: 0; border: 0; background: var(--ground); cursor: zoom-in; }
+.ch-gallery .shot { border-radius: var(--r-sm); overflow: hidden; }
+.ch-gallery .shot img { display: block; width: 100%; height: auto; aspect-ratio: 1160 / 524; object-fit: cover; transition: transform .7s var(--ease); }
+.ch-gallery .shot:hover img { transform: scale(1.045); }
+.ch-gallery .shot:active img { transform: scale(1.01); }
+
+/* a: title beside the words, photographs in rows of three */
+.lay-a .ch-info { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) minmax(96px, 1.7fr); }
+.lay-a .ch-gallery { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.lay-a .ch-gallery li { grid-column: span 2; }
+.lay-a .g-5 li:nth-child(n+4) { grid-column: span 3; }
+.ch-thailand .ch-info { grid-template-columns: minmax(110px, 2.2fr) minmax(0, 5fr) minmax(0, 5fr); }
+.prop-sconce { width: 100%; max-width: 190px; margin-left: auto; }
+.ch-thailand .ch-props-a { margin-top: calc(clamp(28px, 3.8vw, 60px) * -1); }
+.ch-thailand .prop-hang { width: 100%; max-width: 250px; }
+
+/* b: the words in one column, the photographs stacked beside them */
+.lay-b { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "stage stage" "hint hint" "info gallery" "next next"; }
+.lay-b .ch-stage { grid-area: stage; } .lay-b .ch-hint { grid-area: hint; } .lay-b .ch-next { grid-area: next; }
+.lay-b .ch-info { grid-area: info; grid-template-columns: minmax(0, 1fr); align-self: start; padding-right: 0; }
+.lay-b .ch-gallery { grid-area: gallery; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.lay-b .ch-gallery li:first-child { grid-column: span 2; }
+.lay-b.lay-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "stage stage" "hint hint" "gallery info" "next next"; }
+.lay-flip .ch-info { padding-left: 0; padding-right: var(--m); }
+.lay-b .ch-props-b { align-items: flex-end; margin-top: clamp(8px, 1.4vw, 20px); }
+.arch { position: relative; flex: none; width: min(46%, 230px); aspect-ratio: 519 / 1000; }
+.arch-photo { position: absolute; left: 9%; top: 13%; width: 82%; height: 83%; object-fit: cover; border-radius: 46% 46% 0 0 / 22% 22% 0 0; }
+.arch-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.prop-lantern { width: min(30%, 150px); align-self: flex-start; }
+.prop-screen { width: min(48%, 250px); }
+.ch-nandini .ch-props-b { align-items: flex-end; justify-content: space-between; }
+.ch-nandini .prop-hang { width: min(11%, 56px); align-self: flex-start; margin-top: calc(clamp(8px, 1.4vw, 20px) * -1); }
+.prop-stool { width: min(26%, 130px); }
+.prop-spray { width: min(46%, 250px); align-self: center; }
+
+/* c: the photographs go by in a strip, then the words with what hangs in the room */
+.lay-c { display: flex; flex-direction: column; }
+.lay-c .ch-gallery { order: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-top: 8px; padding-left: var(--m); padding-right: var(--m); scroll-padding: 0 var(--m); }
+.lay-c .ch-gallery::-webkit-scrollbar { display: none; }
+.lay-c .ch-gallery li { flex: 0 0 min(44vw, 760px); scroll-snap-align: start; }
+.lay-c .ch-hint { order: 1; }
+.lay-c .ch-info { order: 2; }
+.lay-c .ch-next { order: 3; }
+.ch-indonesia .ch-info { grid-template-columns: minmax(120px, 2.2fr) minmax(0, 5fr) minmax(0, 4fr) minmax(60px, 1.1fr); }
+.ch-bambu .ch-info { grid-template-columns: minmax(90px, 1.5fr) minmax(0, 5fr) minmax(0, 4fr) minmax(130px, 2.4fr); }
+.lay-c .ch-props-a, .lay-c .ch-props-b { margin-top: calc(clamp(28px, 3.8vw, 60px) * -1); }
+.prop-textile { width: 100%; max-width: 250px; }
+.ch-indonesia .prop-hang { width: 100%; max-width: 110px; margin-left: auto; }
+.ch-bambu .ch-props-a .prop-hang { width: 100%; max-width: 150px; }
+.ch-bambu .ch-props-b { flex-direction: column; align-items: flex-end; gap: clamp(16px, 2vw, 32px); }
+.prop-nest { width: 100%; max-width: 300px; }
+.prop-vase { width: 52%; max-width: 150px; }
+
+/* The way to the next room, on a strip of the room's own material */
+.ch-next {
+  display: flex; justify-content: flex-end; align-items: center; min-height: clamp(96px, 10vw, 150px);
+  margin-top: clamp(32px, 4.4vw, 72px); padding: 16px var(--m);
+  background: var(--ground) center / cover; color: var(--ivory); text-decoration: none;
+}
+.ch-next > span { padding: 14px 22px; border-radius: var(--r-sm); background: var(--ground); font-weight: 600; transition: transform .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease); }
+.ch-next b { font-family: var(--display); font-variation-settings: "SOFT" 100; font-size: 1.375rem; font-weight: 500; letter-spacing: -0.015em; margin-left: 6px; color: var(--brass-light); }
+.ch-next:hover > span { transform: translateX(6px); background: var(--ivory); color: var(--night); }
+.ch-next:hover b { color: var(--ochre-deep); }
+.ch-china .ch-next { background-image: url(../assets/img/deco/CHN-A05.webp); }
+.ch-india .ch-next { background-image: url(../assets/img/deco/IND-A04.webp); }
+.ch-indonesia .ch-next { background: var(--room-bar) url(../assets/img/deco/INDO-A06.webp) 0 100% / auto 100% repeat-x; }
+.ch-japan .ch-next { background-image: url(../assets/img/deco/JPN-A06.webp); }
+.ch-thailand .ch-next { background-image: url(../assets/img/deco/THA-A05.webp); }
+.ch-bambu .ch-next { background-image: url(../assets/img/deco/BAM-A06.webp); }
+.ch-nandini .ch-next { background-image: url(../assets/img/deco/NAN-A06.webp); }
+
+/* Woks: no photographs yet, said plainly */
+.sal-woks {
+  margin: var(--section) var(--m) 0; padding: clamp(28px, 4.4vw, 72px); border-radius: var(--r);
+  background: var(--ivory); color: var(--night);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px clamp(24px, 4vw, 64px); align-items: end;
+}
+.sal-woks p { max-width: 52ch; margin-top: 14px; font-size: var(--t3); line-height: 1.38; }
+
+/* Close: reserve, with the lattice of the Chinese Room */
+.sal-end {
+  margin-top: var(--section); padding: 0 var(--m);
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px clamp(24px, 4vw, 64px); align-items: center;
+}
+.sal-end h2 { font-size: var(--t1); color: var(--brass-light); }
+.sal-end .lede { margin-top: clamp(14px, 1.6vw, 22px); max-width: 32ch; }
+.sal-end-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: clamp(24px, 3vw, 40px); }
+.sal-end-grille { width: 100%; height: auto; }
+
+/* The photograph, large */
+.lb {
+  width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--ground); color: var(--ivory); overflow: hidden;
+}
+.lb::backdrop { background: var(--ground); }
+.lb[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pan pan pan" "prev cap next"; align-items: center; gap: 10px; padding: 64px 0 max(14px, env(safe-area-inset-bottom)); }
+.lb-pan { grid-area: pan; align-self: stretch; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.lb-pan::-webkit-scrollbar { display: none; }
+.lb-pan img { display: block; flex: none; margin: 0 auto; width: min(100vw, 1600px); max-width: none; height: auto; max-height: 100%; object-fit: contain; }
+.lb-cap { grid-area: cap; text-align: center; font-weight: 600; padding: 0 8px; }
+.lb-btn { min-height: 48px; padding: 10px 18px; border: 0; border-radius: var(--r-sm); background: var(--surface-2); color: var(--ivory); font-weight: 600; transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease); }
+.lb-btn:hover { background: var(--brass); color: var(--night); }
+.lb-btn:active { transform: scale(.97); }
+.lb-prev { grid-area: prev; margin-left: var(--m); }
+.lb-next { grid-area: next; margin-right: var(--m); }
+.lb-close { position: absolute; top: 10px; right: var(--m); }
+
+/* Tablet */
+@media (max-width: 1020px) {
+  .sal-top-text { grid-template-columns: minmax(0, 1fr); }
+  .lay-a .ch-info, .ch-thailand .ch-info, .ch-indonesia .ch-info, .ch-bambu .ch-info { grid-template-columns: minmax(0, 1fr) minmax(90px, 26%); }
+  .ch-info .ch-title, .ch-info .ch-copy { grid-column: 1; }
+  .ch-info .ch-props { grid-column: 2; grid-row: 1 / span 2; }
+  .ch-info .ch-props-a + .ch-title + .ch-copy + .ch-props-b { display: none; }
+  .lay-b, .lay-b.lay-flip { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "hint" "info" "gallery" "next"; }
+  .lay-b .ch-info { padding: clamp(28px, 3.8vw, 60px) var(--m) 0; }
+  .lay-b .ch-info .ch-props { grid-column: 1; grid-row: auto; }
+  .lay-a .ch-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lay-a .ch-gallery li, .lay-a .g-5 li:nth-child(n+4) { grid-column: auto; }
+  .lay-a .g-5 li:first-child, .lay-a .g-9 li:first-child { grid-column: span 2; }
+  .lay-c .ch-gallery li { flex-basis: 62vw; }
+  .sal-woks { grid-template-columns: minmax(0, 1fr); }
+  .sal-end { grid-template-columns: minmax(0, 1fr); }
+  .sal-end-grille { max-width: 520px; }
+}
+
+/* Phone: its own composition. No doors to open: the photograph pans, the rest follow in a strip */
+@media (max-width: 720px) {
+  .sal-top h1 { font-size: clamp(2.375rem, 11vw, 3.25rem); }
+  .sal-slices { height: 56vw; min-height: 200px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .sal-slices::-webkit-scrollbar { display: none; }
+  .slice { flex: 0 0 40vw; scroll-snap-align: start; }
+  .slice:hover, .slice:focus-visible { flex-grow: 0; }
+  .ch { scroll-margin-top: calc(var(--header) + 52px); }
+  .ch-stage > img, .ch-stage > div { display: none; }
+  .ch-stage { background-image: none !important; }
+  .ch .ch-hero { clip-path: none; }
+  .ch-pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .ch-pan::-webkit-scrollbar { display: none; }
+  .ch-pan img { height: 76vw; width: calc(76vw * 2048 / 928); max-width: none; aspect-ratio: auto; }
+  .ch-hint { display: block; padding: 10px var(--m) 0; font-size: var(--t5); font-weight: 600; color: var(--brass-light); }
+  .ch h2 { font-size: clamp(2.375rem, 11.4vw, 3.25rem); }
+  .ch-info, .lay-b .ch-info { padding-top: 22px; }
+  .ch-info .ch-props { max-height: 190px; }
+  .ch-info .ch-props .prop, .ch-info .ch-props .arch { max-height: 190px; width: auto; max-width: 100%; object-fit: contain; }
+  .ch-info .arch { height: 190px; width: auto; }
+  .ch-thailand .ch-props-a, .lay-c .ch-props-a, .lay-c .ch-props-b { margin-top: -22px; }
+  .ch-nandini .prop-spray, .ch-bambu .prop-vase, .prop-lantern { display: none; }
+  .ch-actions .btn { flex: 1 1 100%; }
+  .ch .ch-gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 24px var(--m) 0; scroll-padding: 0 var(--m); }
+  .ch .ch-gallery::-webkit-scrollbar { display: none; }
+  .ch .ch-gallery li { flex: 0 0 84vw; scroll-snap-align: start; }
+  .ch-next { justify-content: stretch; }
+  .ch-next > span { flex: 1; }
+  .ch-next b { display: block; margin: 2px 0 0; }
+  .sal-end-actions .btn { flex: 1 1 100%; }
+  .lb[open] { padding-top: 60px; }
+  /* a tall screen and a wide photograph: keep the height and pan it, as on the page */
+  .lb-pan { align-items: center; }
+  .lb-pan img { width: auto; height: min(46svh, 100%); max-height: none; margin: 0; }
+  .lb-btn { padding: 10px 14px; }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  .lb-pan img { width: 100vw; height: auto; max-height: 100%; margin: 0 auto; }
+}

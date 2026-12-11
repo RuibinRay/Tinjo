@@ -53,9 +53,10 @@
     });
     $$('.kids-tiger .zone').forEach(function (z) { z.setAttribute('aria-label', t('kids.zone')); });
     renderGift();
-    document.title = t('meta.title');
+    /* each page names its own title and description keys on <body>; the home page uses the defaults */
+    document.title = t(document.body.getAttribute('data-title') || 'meta.title');
     var desc = $('meta[name="description"]');
-    if (desc) desc.setAttribute('content', t('meta.desc'));
+    if (desc) desc.setAttribute('content', t(document.body.getAttribute('data-desc') || 'meta.desc'));
     $$('.lang button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));
     });
@@ -68,12 +69,16 @@
       } catch (e) {}
     }
     renderRoom(false);
+    renderSpace();
     renderStatus();
     renderCaption();
     buildTicker();
     if (typeof fitWord === 'function') fitWord();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (typeof fitWord === 'function') fitWord(); });
+    /* other scripts on the page (the themed rooms page) follow the language from here */
+    try { document.dispatchEvent(new CustomEvent('tinjo:lang', { detail: { lang: lang } })); } catch (e) {}
   }
+  window.TINJO_T = t;
   $$('.lang button').forEach(function (b) {
     b.addEventListener('click', function () { applyLang(b.getAttribute('data-lang'), true); });
   });
@@ -148,6 +153,8 @@
     });
     $('#room-reserve').href = WA + encodeURIComponent('Hola, quisiera reservar una mesa en el ' + ROOMS[room].wa + ' de Tin Jo.');
     $('#room-panel').setAttribute('aria-labelledby', 'tab-' + room);
+    var all = $('#room-all');
+    if (all) all.href = 'salones.html#' + (room === 'bar' ? 'nandini' : room);
   }
   function renderRoom(animate) {
     if (!roomImgs[0]) return;
@@ -157,12 +164,15 @@
     var front = roomImgs[roomFront];
     if (front.getAttribute('src') !== src) {
       var back = roomImgs[1 - roomFront];
+      /* the browser picks the file that is sharp on this screen: 1280, 2048 or 3200 pixels wide */
+      back.srcset = src.replace('-wide', '-1280') + ' 1280w, ' + src + ' 2048w, ' + src.replace('-wide', '-3200') + ' 3200w';
       back.src = src;
       back.alt = t('room.' + room + '.alt');
       front.alt = '';
       back.classList.add('is-on');
       front.classList.remove('is-on');
       roomFront = 1 - roomFront;
+      centreRoom(false);
     } else {
       front.alt = t('room.' + room + '.alt');
     }
@@ -196,7 +206,86 @@
       selectRoom(tabs[(i + d + tabs.length) % tabs.length].getAttribute('data-room'), true);
     });
   });
-  Object.keys(ROOMS).forEach(function (k) { var im = new Image(); im.src = 'assets/img/' + ROOMS[k].img + '.webp'; });
+  /* on a phone the photo is wider than the screen and pans sideways: start each room in the middle,
+     and the first time it comes into view sweep in from the left edge so the pan is noticed */
+  var roomPan = $('.rooms-photo');
+  function centreRoom(sweep) {
+    if (!roomPan) return;
+    var mid = (roomPan.scrollWidth - roomPan.clientWidth) / 2;
+    if (mid <= 0) return;
+    if (sweep && !reduceMotion && roomPan.scrollTo) { roomPan.scrollLeft = 0; roomPan.scrollTo({ left: mid, behavior: 'smooth' }); }
+    else roomPan.scrollLeft = mid;
+  }
+  if (roomPan) {
+    centreRoom(false);
+    window.addEventListener('load', function () { centreRoom(false); });
+    if ('IntersectionObserver' in window) {
+      var panSeen = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        panSeen.disconnect();
+        centreRoom(true);
+      }, { threshold: 0.6 });
+      panSeen.observe(roomPan);
+    }
+  }
+
+  /* ---------- Private events: five rooms, one photograph that follows the choice ---------- */
+  var SPACES = {
+    patio: { src: 'assets/img/hero-patio.webp' },
+    wok: { src: 'assets/img/more-mesa.webp' },
+    nandini: { room: 'bar' },
+    japones: { room: 'japan' },
+    bambu: { room: 'bambu' }
+  };
+  var space = 'bambu';
+  var spaceImgs = [$('#event-img-a'), $('#event-img-b')];
+  var spaceFront = 0;
+  var spaceBtns = $$('#event-spaces .space');
+  function renderSpace() {
+    if (!spaceImgs[0]) return;
+    var sp = SPACES[space];
+    var src = sp.room ? 'assets/img/room-' + sp.room + '-wide.webp' : sp.src;
+    var front = spaceImgs[spaceFront];
+    if (front.getAttribute('src') !== src) {
+      var back = spaceImgs[1 - spaceFront];
+      if (sp.room) back.srcset = src.replace('-wide', '-1280') + ' 1280w, ' + src + ' 2048w, ' + src.replace('-wide', '-3200') + ' 3200w';
+      else back.removeAttribute('srcset');
+      back.src = src;
+      back.alt = t('events.s.' + space + '.alt');
+      front.alt = '';
+      back.classList.add('is-on');
+      front.classList.remove('is-on');
+      spaceFront = 1 - spaceFront;
+    } else {
+      front.alt = t('events.s.' + space + '.alt');
+    }
+  }
+  function selectSpace(id) {
+    if (!SPACES[id] || id === space) return;
+    space = id;
+    spaceBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-space') === id)); });
+    renderSpace();
+  }
+  spaceBtns.forEach(function (b) {
+    b.addEventListener('click', function () { selectSpace(b.getAttribute('data-space')); });
+    /* with a mouse, the photograph follows the pointer down the list */
+    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') selectSpace(b.getAttribute('data-space')); });
+    b.addEventListener('focus', function () { selectSpace(b.getAttribute('data-space')); });
+  });
+
+  /* warm the other rooms only when someone reaches for the tabs, and in the size this screen will use */
+  var roomsWarm = false;
+  function warmRooms() {
+    if (roomsWarm) return; roomsWarm = true;
+    Object.keys(ROOMS).forEach(function (k) {
+      var im = new Image(), src = 'assets/img/' + ROOMS[k].img + '.webp';
+      im.sizes = '100vw';
+      im.srcset = src.replace('-wide', '-1280') + ' 1280w, ' + src + ' 2048w, ' + src.replace('-wide', '-3200') + ' 3200w';
+      im.src = src;
+    });
+  }
+  var tabsBox = $('.rooms-tabs');
+  if (tabsBox) ['pointerenter', 'focusin', 'touchstart'].forEach(function (ev) { tabsBox.addEventListener(ev, warmRooms, { passive: true }); });
 
   /* ---------- Reservation coupon → WhatsApp ---------- */
   var form = $('#reserve-form');
@@ -453,8 +542,10 @@
       var to = 'translate(0px,0px) scale(1)';
       var px = function (n) { return Math.max(0, n).toFixed(1) + 'px'; };
       var c0 = 'inset(' + px(vh / 2 - D / 2) + ' ' + px(vw / 2 - D / 2) + ' ' + px(vh / 2 - D / 2) + ' ' + px(vw / 2 - D / 2) + ' round ' + px(D / 2) + ')';
-      var edge = Math.min(f.width, f.height) * 0.02;
-      var c1 = 'inset(' + px(f.top + edge) + ' ' + px(vw - f.right + edge) + ' ' + px(vh - f.bottom + edge) + ' ' + px(f.left + edge) + ' round ' + px(Math.min(f.width, f.height) * 0.09) + ')';
+      /* the hero frame is a round plate on wide screens and the cut seal on phones: land on whichever it is */
+      var isRound = /%/.test(getComputedStyle(frame).borderTopLeftRadius);
+      var edge = isRound ? 0 : Math.min(f.width, f.height) * 0.02;
+      var c1 = 'inset(' + px(f.top + edge) + ' ' + px(vw - f.right + edge) + ' ' + px(vh - f.bottom + edge) + ' ' + px(f.left + edge) + ' round ' + px(Math.min(f.width, f.height) * (isRound ? 0.5 : 0.09)) + ')';
 
       /* one clock for everything: spin (the styles have already brought the seal in), open into the hero, hand over to the page */
       var T = 3150, t2 = 1750, t3 = 2800;

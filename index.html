@@ -98,16 +98,21 @@
           <a class="btn btn-quiet" href="#menu" data-i18n="hero.cta2">Ver el menú</a>
         </div>
         <ul class="hero-links">
-          <li><a href="#salones" data-i18n="hero.link1">Salones temáticos</a></li>
+          <li><a href="salones.html" data-i18n="hero.link1">Salones temáticos</a></li>
           <li><a href="#pedir" data-i18n="hero.link2">Para llevar</a></li>
           <li><a href="#llegar" data-i18n="hero.link3">Cómo llegar</a></li>
         </ul>
       </div>
       <figure class="hero-photo">
-        <div class="hero-frame seal" id="hero-slides">
-          <img class="is-on" src="assets/img/hero-dish.webp" width="1400" height="1400" alt="Mongolian Beef Tin Jo en un plato blanco, con vainica, cebollín y ajonjolí, sobre una mesa de madera" data-i18n-attr="alt:hero.alt.dish" data-cap="hero.cap.dish" fetchpriority="high">
-          <img src="assets/img/hero-casa.webp" width="1094" height="1368" alt="Fachada de Tin Jo: una casa amarilla con un mural pintado, techo rojo y un árbol frente a la calle" data-i18n-attr="alt:hero.alt.casa" data-cap="hero.cap.casa" loading="lazy">
-          <img src="assets/img/hero-patio.webp" width="1200" height="1500" alt="Patio interior de Tin Jo con mesas de madera, plantas y un tragaluz" data-i18n-attr="alt:hero.alt.patio" data-cap="hero.cap.patio" loading="lazy">
+        <!-- lamps from the Indonesian room and the lounge, hung over the lacquer wall -->
+        <img class="hero-lamp hero-lamp-a" src="assets/img/deco/INDO-A01.webp" width="388" height="1000" alt="" aria-hidden="true">
+        <img class="hero-lamp hero-lamp-b" src="assets/img/deco/NAN-A01.webp" width="235" height="1000" alt="" aria-hidden="true">
+        <div class="hero-plate">
+          <div class="hero-frame" id="hero-slides">
+            <img class="is-on" src="assets/img/hero-dish.webp" width="1400" height="1400" alt="Mongolian Beef Tin Jo en un plato blanco, con vainica, cebollín y ajonjolí, sobre una mesa de madera" data-i18n-attr="alt:hero.alt.dish" data-cap="hero.cap.dish" fetchpriority="high">
+            <img src="assets/img/hero-casa.webp" width="1094" height="1368" alt="Fachada de Tin Jo: una casa amarilla con un mural pintado, techo rojo y un árbol frente a la calle" data-i18n-attr="alt:hero.alt.casa" data-cap="hero.cap.casa" loading="lazy">
+            <img src="assets/img/hero-patio.webp" width="1200" height="1500" alt="Patio interior de Tin Jo con mesas de madera, plantas y un tragaluz" data-i18n-attr="alt:hero.alt.patio" data-cap="hero.cap.patio" loading="lazy">
+          </div>
         </div>
         <p class="hero-status" id="open-status" data-i18n="status.fallback">Abierto todos los días desde las 11:30 am</p>
         <figcaption id="hero-cap" data-i18n="hero.cap.dish">Mongolian Beef Tin Jo</figcaption>
@@ -156,28 +161,29 @@
 
     <!-- Salones -->
     <section id="salones" class="rooms" aria-labelledby="rooms-title">
-      <!-- the room itself is the background: the whole section is the photograph of the salon you pick -->
-      <figure class="rooms-photo">
-        <div class="rooms-frame">
-          <img id="room-img-a" class="is-on" src="assets/img/room-china-wide.webp" width="2048" height="925" alt="Salón Chino de Tin Jo: paredes anaranjadas, celosías de madera y mesas con manteles blancos" loading="lazy">
-          <img id="room-img-b" src="assets/img/room-china-wide.webp" width="2048" height="925" alt="" loading="lazy">
-        </div>
-      </figure>
       <div class="rooms-head">
         <h2 id="rooms-title" class="reveal" data-i18n="rooms.h2">Cinco países<br>bajo un mismo techo</h2>
         <p class="lede reveal" data-i18n="rooms.lede">Cada salón está decorado como un país que María y Roberto recorrieron. Elija dónde quiere sentarse.</p>
       </div>
+      <div class="rooms-tabs" role="tablist" aria-label="Salones" data-i18n-attr="aria-label:rooms.tabs">
+        <button role="tab" type="button" id="tab-china" aria-selected="true" aria-controls="room-panel" data-room="china" data-i18n="room.china.tab">China</button>
+        <button role="tab" type="button" id="tab-india" aria-selected="false" aria-controls="room-panel" data-room="india" tabindex="-1" data-i18n="room.india.tab">India</button>
+        <button role="tab" type="button" id="tab-indonesia" aria-selected="false" aria-controls="room-panel" data-room="indonesia" tabindex="-1" data-i18n="room.indonesia.tab">Indonesia</button>
+        <button role="tab" type="button" id="tab-japan" aria-selected="false" aria-controls="room-panel" data-room="japan" tabindex="-1" data-i18n="room.japan.tab">Japón</button>
+        <button role="tab" type="button" id="tab-thailand" aria-selected="false" aria-controls="room-panel" data-room="thailand" tabindex="-1" data-i18n="room.thailand.tab">Tailandia</button>
+        <button role="tab" type="button" id="tab-bambu" aria-selected="false" aria-controls="room-panel" data-room="bambu" tabindex="-1" data-i18n="room.bambu.tab">Bambú</button>
+        <button role="tab" type="button" id="tab-bar" aria-selected="false" aria-controls="room-panel" data-room="bar" tabindex="-1" data-i18n="room.bar.tab">El bar</button>
+      </div>
+      <!-- the salon you pick, whole and uncropped, from edge to edge -->
+      <figure class="rooms-photo">
+        <div class="rooms-frame">
+          <img id="room-img-a" class="is-on" src="assets/img/room-china-wide.webp" srcset="assets/img/room-china-1280.webp 1280w, assets/img/room-china-wide.webp 2048w, assets/img/room-china-3200.webp 3200w" sizes="(max-width: 720px) 170vw, 100vw" width="2048" height="928" alt="Salón Chino de Tin Jo: paredes anaranjadas, celosías de madera y mesas con manteles blancos" loading="lazy">
+          <img id="room-img-b" src="assets/img/room-china-wide.webp" srcset="assets/img/room-china-1280.webp 1280w, assets/img/room-china-wide.webp 2048w, assets/img/room-china-3200.webp 3200w" sizes="(max-width: 720px) 170vw, 100vw" width="2048" height="928" alt="" loading="lazy">
+        </div>
+      </figure>
+      <p class="rooms-hint" data-i18n="rooms.pan">Deslice la foto para recorrer el salón</p>
       <div class="rooms-body">
         <div class="rooms-panel reveal">
-          <div class="rooms-tabs" role="tablist" aria-label="Salones" data-i18n-attr="aria-label:rooms.tabs">
-            <button role="tab" type="button" id="tab-china" aria-selected="true" aria-controls="room-panel" data-room="china" data-i18n="room.china.tab">China</button>
-            <button role="tab" type="button" id="tab-india" aria-selected="false" aria-controls="room-panel" data-room="india" tabindex="-1" data-i18n="room.india.tab">India</button>
-            <button role="tab" type="button" id="tab-indonesia" aria-selected="false" aria-controls="room-panel" data-room="indonesia" tabindex="-1" data-i18n="room.indonesia.tab">Indonesia</button>
-            <button role="tab" type="button" id="tab-japan" aria-selected="false" aria-controls="room-panel" data-room="japan" tabindex="-1" data-i18n="room.japan.tab">Japón</button>
-            <button role="tab" type="button" id="tab-thailand" aria-selected="false" aria-controls="room-panel" data-room="thailand" tabindex="-1" data-i18n="room.thailand.tab">Tailandia</button>
-            <button role="tab" type="button" id="tab-bambu" aria-selected="false" aria-controls="room-panel" data-room="bambu" tabindex="-1" data-i18n="room.bambu.tab">Bambú</button>
-            <button role="tab" type="button" id="tab-bar" aria-selected="false" aria-controls="room-panel" data-room="bar" tabindex="-1" data-i18n="room.bar.tab">El bar</button>
-          </div>
           <div class="rooms-text" id="room-panel" role="tabpanel" aria-labelledby="tab-china" tabindex="0">
             <h3 id="room-title" data-i18n="room.china.title">Salón Chino</h3>
             <p id="room-desc" data-i18n="room.china.desc">Paredes color mandarina, celosías talladas y mesas redondas para compartir al centro.</p>
@@ -185,7 +191,7 @@
           </div>
           <div class="rooms-actions">
             <a id="room-reserve" class="cell cell-accent" href="https://wa.me/50688868406?text=Hola%2C%20quisiera%20reservar%20una%20mesa%20en%20el%20Sal%C3%B3n%20Chino%20de%20Tin%20Jo." target="_blank" rel="noopener noreferrer" data-i18n="rooms.reserve">Reservar en este salón</a>
-            <a class="cell cell-paper" href="#menu" data-i18n="rooms.menu">Ver el menú</a>
+            <a id="room-all" class="cell cell-paper" href="salones.html#china" data-i18n="rooms.all">Ver todos los salones</a>
           </div>
         </div>
       </div>
@@ -354,21 +360,53 @@
 
     <!-- Eventos privados -->
     <section id="eventos" class="events" aria-labelledby="events-title">
-      <div class="events-text">
+      <div class="events-head">
         <h2 id="events-title" class="reveal" data-i18n="events.h2">Eventos privados</h2>
-        <p class="lede reveal" style="--d:80ms" data-i18n="events.p">Ofrecemos nuestros salones y nuestra deliciosa comida para su evento privado.</p>
-        <ul class="events-facts reveal" style="--d:160ms">
-          <li><strong data-i18n="events.f1n">80</strong><span data-i18n="events.f1">personas en el Salón Bambú</span></li>
-          <li><strong data-i18n="events.f2n">10 a 14</strong><span data-i18n="events.f2">en cenas privadas del Salón Woks</span></li>
-        </ul>
-        <div class="events-actions reveal" style="--d:240ms">
-          <a class="btn btn-accent" href="https://tinjo.com/eventos-privados/" data-i18n="events.cta" data-i18n-attr="href:events.url">Contáctenos para su evento</a>
-          <a class="link" href="https://wa.me/50688868406?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20los%20salones%20y%20eventos%20privados%20de%20Tin%20Jo." target="_blank" rel="noopener noreferrer" data-i18n="events.wa">o escríbanos por WhatsApp</a>
-        </div>
+        <p class="lede reveal" style="--d:80ms" data-i18n="events.p">De una cena íntima para cinco a una celebración para ochenta: elija el salón y diseñamos el menú para su ocasión.</p>
       </div>
-      <figure class="events-photo">
-        <img data-parallax="0.04" src="assets/img/events-bambu.webp" width="1600" height="722" alt="Salón Bambú de Tin Jo: mesas de madera puestas con servilletas granate entre palmas y bambú" data-i18n-attr="alt:events.alt" loading="lazy">
-      </figure>
+      <div class="events-body">
+        <figure class="events-photo reveal">
+          <div class="events-frame">
+            <img id="event-img-a" class="is-on" src="assets/img/room-bambu-wide.webp" srcset="assets/img/room-bambu-1280.webp 1280w, assets/img/room-bambu-wide.webp 2048w, assets/img/room-bambu-3200.webp 3200w" sizes="(max-width: 1020px) 240vw, 110vw" width="2048" height="925" alt="Salón Bambú de Tin Jo: mesas de madera puestas con servilletas granate entre palmas y bambú" loading="lazy">
+            <img id="event-img-b" src="assets/img/room-bambu-wide.webp" srcset="assets/img/room-bambu-1280.webp 1280w, assets/img/room-bambu-wide.webp 2048w, assets/img/room-bambu-3200.webp 3200w" sizes="(max-width: 1020px) 240vw, 110vw" width="2048" height="925" alt="" loading="lazy">
+          </div>
+          <!-- the cane lamp, the palm and the anthurium of the Bamboo Room -->
+          <img class="events-lamp" src="assets/img/deco/BAM-A05.webp" width="1000" height="555" alt="" aria-hidden="true" loading="lazy">
+          <img class="events-palm" src="assets/img/deco/BAM-A01.webp" width="1000" height="751" alt="" aria-hidden="true" loading="lazy">
+        </figure>
+        <ul class="events-spaces reveal" id="event-spaces" style="--d:120ms">
+          <li><button type="button" class="space" data-space="patio" aria-pressed="false">
+            <span class="space-name" data-i18n="events.s.patio">Patio Japonés</span>
+            <span class="space-cap"><b data-i18n="events.s.patio.n">5 a 10</b> <span data-i18n="events.people">personas</span></span>
+            <span class="space-for" data-i18n="events.s.patio.for">Almuerzo o cena íntima.</span>
+          </button></li>
+          <li><button type="button" class="space" data-space="wok" aria-pressed="false">
+            <span class="space-name" data-i18n="events.s.wok">Salón Wok</span>
+            <span class="space-cap"><b data-i18n="events.s.wok.n">10 a 12</b> <span data-i18n="events.people">personas</span></span>
+            <span class="space-for" data-i18n="events.s.wok.for">Reuniones corporativas, talleres y cenas de grupo.</span>
+          </button></li>
+          <li><button type="button" class="space" data-space="nandini" aria-pressed="false">
+            <span class="space-name" data-i18n="events.s.nandini">Lounge Nandini</span>
+            <span class="space-cap"><b data-i18n="events.s.nandini.n">10 a 25</b> <span data-i18n="events.people">personas</span></span>
+            <span class="space-for" data-i18n="events.s.nandini.for">Con balcón y bar propio: cumpleaños y cócteles.</span>
+          </button></li>
+          <li><button type="button" class="space" data-space="japones" aria-pressed="false">
+            <span class="space-name" data-i18n="events.s.japones">Salón Japonés</span>
+            <span class="space-cap"><b data-i18n="events.s.japones.n">20 a 25</b> <span data-i18n="events.people">personas</span></span>
+            <span class="space-for" data-i18n="events.s.japones.for">Cenas de cumpleaños y reuniones familiares.</span>
+          </button></li>
+          <li><button type="button" class="space" data-space="bambu" aria-pressed="true">
+            <span class="space-name" data-i18n="events.s.bambu">Salón Bambú</span>
+            <span class="space-cap"><b data-i18n="events.s.bambu.n">35 a 80</b> <span data-i18n="events.people">personas</span></span>
+            <span class="space-for" data-i18n="events.s.bambu.for">Especial para los eventos más grandes.</span>
+          </button></li>
+        </ul>
+      </div>
+      <div class="events-actions reveal">
+        <img class="events-vase" src="assets/img/deco/BAM-A03.webp" width="569" height="782" alt="" aria-hidden="true" loading="lazy">
+        <a class="btn btn-accent" href="https://tinjo.com/eventos-privados/" data-i18n="events.cta" data-i18n-attr="href:events.url">Contáctenos para su evento</a>
+        <a class="link" href="https://wa.me/50688868406?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20los%20salones%20y%20eventos%20privados%20de%20Tin%20Jo." target="_blank" rel="noopener noreferrer" data-i18n="events.wa">o escríbanos por WhatsApp</a>
+      </div>
     </section>
 
     <!-- Área de niños: el tigre del mural, para colorear -->
@@ -609,7 +647,7 @@
       <div>
         <h3 data-i18n="footer.c2">Visitar</h3>
         <ul>
-          <li><a href="#salones" data-i18n="hero.link1">Salones temáticos</a></li>
+          <li><a href="salones.html" data-i18n="hero.link1">Salones temáticos</a></li>
           <li><a href="#reservar" data-i18n="hero.cta">Reservar una mesa</a></li>
           <li><a href="#eventos" data-i18n="events.h2">Eventos privados</a></li>
           <li><a href="#ninos" data-i18n="kids.h2">Área de niños</a></li>

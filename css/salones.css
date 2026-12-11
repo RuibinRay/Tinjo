@@ -84,11 +84,15 @@
 .drape-r1 { right: -1%; transform: translateX(calc((1 - var(--p)) * -150%)) scaleX(-1); }
 .drape-r2 { right: 6%; transform: translateX(calc((1 - max(0, (var(--p) - .2) / .8)) * -230%)) scaleX(-1); }
 
-/* Indonesia: a pair of arched teak shutters swings open */
-.leaves { position: absolute; inset: 0; z-index: 2; perspective: 1600px; }
-.leaf { position: absolute; top: 0; height: 100%; width: auto; will-change: transform; backface-visibility: hidden; }
-.leaf-l { right: 50%; transform-origin: 0 50%; transform: translateX(calc(var(--p) * -14vw)) rotateY(calc(var(--p) * -74deg)); }
-.leaf-r { left: 50%; transform-origin: 100% 50%; transform: translateX(calc(var(--p) * 14vw)) rotateY(calc(var(--p) * 74deg)); }
+/* Indonesia: two teak doors carved with the same flames as the room's bar swing inwards.
+   The viewing distance follows the width, so past 115 degrees each door is edge-on and gone. */
+.leaves { position: absolute; inset: 0; z-index: 2; perspective: 110vw; }
+.leaf { position: absolute; top: 0; bottom: 0; width: 50%; background: var(--room-bar) url(../assets/img/deco/INDO-A06.webp) 0 0 / 100% 50% repeat-y; backface-visibility: hidden; will-change: transform; }
+.leaf::after { content: ""; position: absolute; top: 50%; width: clamp(14px, 1.5vw, 24px); aspect-ratio: 1; border-radius: 50%; background: var(--brass); translate: 0 -50%; }
+.leaf-l { left: 0; transform-origin: 0 50%; transform: rotateY(calc(var(--p) * 120deg)); }
+.leaf-l::after { right: clamp(14px, 1.8vw, 30px); }
+.leaf-r { right: 0; transform-origin: 100% 50%; transform: rotateY(calc(var(--p) * -120deg)); }
+.leaf-r::after { left: clamp(14px, 1.8vw, 30px); }
 
 /* Japan: four shoji screens slide to the sides */
 .shoji { position: absolute; top: 0; z-index: 2; height: 100%; width: auto; aspect-ratio: 361 / 1000; will-change: transform; }

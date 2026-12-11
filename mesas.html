@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Códigos de mesa · Tin Jo</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2B2018">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@700&family=Instrument+Sans:wght@400..600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/menu.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="menu.html" aria-label="Tin Jo, la carta">Tin Jo</a>
+    <a class="link" href="menu.html">Ver la carta</a>
+  </header>
+
+  <main class="tool">
+    <div class="band top-band">
+      <img class="top-logo" src="assets/img/tinjo-sello.webp" width="554" height="760" alt="">
+      <h1>Códigos de mesa</h1>
+    </div>
+
+    <div class="tool-head">
+      <p>Una tarjeta por mesa. El código abre la carta con la mesa ya marcada, y el pedido llega con ese número.</p>
+    </div>
+
+    <form class="tool-form" id="form" autocomplete="off">
+      <label class="field field-wide">Dirección de la carta en internet
+        <input type="url" id="base" inputmode="url" placeholder="https://tinjo.com/menu.html" required>
+        <small>La página menu.html ya publicada. Las tarjetas llevan esta dirección: si cambia, hay que imprimirlas de nuevo.</small>
+      </label>
+      <label class="field">Mesas numeradas, de la 1 a la
+        <input type="number" id="count" min="0" max="200" step="1" value="20" inputmode="numeric">
+      </label>
+      <label class="field field-wide">Otras mesas o salones
+        <input type="text" id="extra" placeholder="Bar, Terraza 1, Salón Bambú">
+        <small>Nombres separados por comas. Cada uno recibe su propia tarjeta.</small>
+      </label>
+    </form>
+    <p class="tool-warn" id="warn" hidden></p>
+    <div class="tool-actions">
+      <button type="button" class="btn btn-accent" id="print">Imprimir las tarjetas</button>
+      <a class="link" id="try" href="menu.html?mesa=1" target="_blank" rel="noopener">Probar la mesa 1</a>
+      <span id="summary"></span>
+    </div>
+
+    <ol class="cards" id="cards"></ol>
+    <noscript><p class="tool-warn">Esta herramienta necesita JavaScript para dibujar los códigos.</p></noscript>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-mark">
+      <img src="assets/img/tinjo-sello.webp" width="554" height="760" alt="" loading="lazy">
+      <div>
+        <h2>Tin Jo</h2>
+        <p>Herramienta del salón. No aparece en el sitio público.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/vendor/qrcode-generator.js"></script>
+  <script src="js/mesas.js"></script>
+</body>
+</html>

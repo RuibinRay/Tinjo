@@ -249,14 +249,16 @@
     ['--season-bar', '--season-wall'].forEach(function (v) { root.style.removeProperty(v); });
     now = null; headline();
   }
+  /* a decoration joins the page once its picture is ready to be drawn, so its entrance is seen on a slow phone too */
   function img(cls, src, parent, before) {
-    var i = new Image();
-    i.className = cls; i.alt = ''; i.setAttribute('aria-hidden', 'true'); i.decoding = 'async';
+    var i = new Image(), mine = on, put = function () { if (on === mine) parent.insertBefore(i, before || null); };
+    i.className = cls; i.alt = ''; i.setAttribute('aria-hidden', 'true');
+    i.onload = function () { if (i.decode) i.decode().then(put, put); else put(); };
     i.onerror = function () { /* a dropped connection gets a second try, then the page goes on without it */
-      i.onerror = function () { i.remove(); };
+      i.onerror = null;
       setTimeout(function () { i.src = src + '?2'; }, 1500);
     };
-    i.src = src; parent.insertBefore(i, before || null); parts.push(i);
+    i.src = src; parts.push(i);
     return i;
   }
   /* the headline of the home page says the greeting while the theme lasts; the language switch puts its own text back first */

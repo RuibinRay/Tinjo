@@ -193,7 +193,8 @@ h3 { font-size: var(--t3); font-weight: 540; letter-spacing: -0.015em; line-heig
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
   padding: clamp(28px, 4vw, 64px) calc(var(--plate) * .26 + 28px) clamp(20px, 2.4vw, 32px) var(--m);
 }
-.hero-seal { width: clamp(60px, 5vw, 84px); margin-bottom: clamp(20px, 2.6vw, 36px); }
+.hero-seal { display: block; width: clamp(60px, 5vw, 84px); margin-bottom: clamp(20px, 2.6vw, 36px); }
+.hero-seal > img { width: 100%; }
 .hero-card h1 { font-size: clamp(3rem, 5.8vw, 6.5rem); font-weight: 400; letter-spacing: -0.035em; line-height: .98; color: var(--brass-light); }
 :lang(zh-Hans) .hero-card h1 { letter-spacing: 0; line-height: 1.14; font-weight: 500; }
 .hero-lede { max-width: 38ch; margin-top: clamp(18px, 2vw, 28px); font-size: 1.125rem; color: var(--muted); }

@@ -70,6 +70,7 @@
     }
     renderRoom(false);
     renderSpace();
+    renderFeatured();
     renderStatus();
     renderCaption();
     buildTicker();
@@ -94,12 +95,28 @@
     if (lang === 'zh') return h + ':' + mm;
     return ((h + 11) % 12 + 1) + ':' + mm + (h < 12 ? ' am' : ' pm');
   }
+  var LIVE = window.TINJO_LIVE;
+  function isoPlus(iso, n) { var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  /* the hours of a date, with the closed days and special hours set in admin.html; null when closed */
+  function hoursOn(iso) {
+    var usual = HOURS[new Date(iso + 'T00:00:00Z').getUTCDay()];
+    return LIVE ? LIVE.hoursFor(iso, usual) : usual;
+  }
+  function dayName(iso, n) {
+    if (n === 1) return lang === 'zh' ? '明日' : lang === 'en' ? 'tomorrow' : 'mañana';
+    var d = new Date(iso + 'T12:00:00Z');
+    if (lang === 'es') return 'el ' + d.toLocaleDateString('es-CR', { weekday: 'long', timeZone: 'UTC' }) + ' ' + d.getUTCDate();
+    return d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  }
   function renderStatus() {
-    var now = crNow(), today = HOURS[now.day];
-    var open = now.min >= today[0] && now.min < today[1];
-    var text = open ? t('status.open', { t: clock(today[1]) })
-      : now.min < today[0] ? t('status.today', { t: clock(today[0]) })
-      : t('status.tomorrow', { t: clock(HOURS[(now.day + 1) % 7][0]) });
+    var now = crNow(), today = hoursOn(now.iso), open = !!today && now.min >= today[0] && now.min < today[1], text;
+    if (open) text = t('status.open', { t: clock(today[1]) });
+    else if (today && now.min < today[0]) text = t('status.today', { t: clock(today[0]) });
+    else {
+      var n = 1, next = null;
+      while (n < 40 && !(next = hoursOn(isoPlus(now.iso, n)))) n++;
+      text = next ? t(today ? 'status.next' : 'status.closed', { t: clock(next[0]), d: dayName(isoPlus(now.iso, n), n) }) : t('status.fallback');
+    }
     $$('#open-status, [data-status]').forEach(function (el) {
       el.setAttribute('data-open', String(open));
       el.textContent = text;
@@ -294,20 +311,93 @@
     var today = crNow().iso;
     date.min = today;
     if (!date.value) date.value = today;
+    var val = function (id) { var el = $(id); return el ? String(el.value || '').trim() : ''; };
+    /* a date the house is closed, or an hour outside that day's opening, is said on the spot */
+    var checkDate = function () {
+      var h = date.value ? hoursOn(date.value) : true, tm = $('#f-time'), at = /^(\d\d):(\d\d)/.exec(tm.value);
+      date.setCustomValidity(h ? '' : t('form.shut'));
+      var min = at ? at[1] * 60 + +at[2] : null;
+      tm.setCustomValidity(h && h !== true && min != null && (min < h[0] || min > h[1]) ? t('form.hoursbad', { a: clock(h[0]), b: clock(h[1]) }) : '');
+    };
+    date.addEventListener('change', checkDate);
+    $('#f-time').addEventListener('change', checkDate);
+    $('#f-guests').addEventListener('change', function () { $('#f-big').hidden = this.selectedIndex < 20; });
+    $('#f-occasion').addEventListener('change', function () { $('#f-honored-box').hidden = !this.value; });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      checkDate();
       if (form.reportValidity && !form.reportValidity()) return;
       var parts = date.value.split('-');
       var msg = 'Hola, quisiera reservar una mesa en Tin Jo.\n' +
-        'Nombre: ' + $('#f-name').value.trim() + '\n' +
+        'Nombre: ' + val('#f-name') + '\n' +
         'Fecha: ' + parts[2] + '/' + parts[1] + '/' + parts[0] + '\n' +
         'Hora: ' + $('#f-time').value + '\n' +
         'Personas: ' + $('#f-guests').value;
-      var pref = $('#f-room').value;
-      if (pref) msg += '\nSalón preferido: ' + pref;
+      if (val('#f-room')) msg += '\nSalón preferido: ' + val('#f-room');
+      if (val('#f-contact')) msg += '\nContacto: ' + val('#f-contact');
+      if (val('#f-occasion')) msg += '\nOcasión: ' + val('#f-occasion') + (val('#f-honored') > 1 ? ' (' + val('#f-honored') + ' personas celebran)' : '');
+      if (+val('#f-baby')) msg += '\nSillas de bebé: ' + val('#f-baby');
+      if ($('#f-first').checked) msg += '\nPrimera visita: sí';
+      if ($('#f-split').checked) msg += '\nCuentas separadas: sí';
+      if (val('#f-heard')) msg += '\nCómo supo de Tin Jo: ' + val('#f-heard');
+      if (val('#f-notes')) msg += '\nComentarios: ' + val('#f-notes');
       window.open(WA + encodeURIComponent(msg), '_blank', 'noopener');
     });
   }
+
+  /* ---------- Private event: the request, by WhatsApp or by email ---------- */
+  var eventDialog = $('#event-dialog');
+  if (eventDialog) {
+    var eventForm = $('#event-form'), shutEvent = function () { if (eventDialog.close) eventDialog.close(); else eventDialog.removeAttribute('open'); };
+    $('#e-date').min = crNow().iso;
+    $('#event-open').addEventListener('click', function () {
+      var pressed = $('.space[aria-pressed="true"]'), opt = pressed && $('#e-space option[data-space="' + pressed.getAttribute('data-space') + '"]');
+      if (opt) opt.selected = true;
+      if (eventDialog.showModal) eventDialog.showModal(); else eventDialog.setAttribute('open', '');
+    });
+    $('#event-close').addEventListener('click', shutEvent);
+    eventDialog.addEventListener('click', function (e) { if (e.target === eventDialog) shutEvent(); });
+    eventForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var by = e.submitter && e.submitter.value === 'mail' ? 'mail' : 'wa', d = $('#e-date').value.split('-');
+      var msg = 'Hola, quisiera información para un evento privado en Tin Jo.\n' +
+        'Nombre: ' + $('#e-name').value.trim() + '\n' + 'Contacto: ' + $('#e-contact').value.trim() + '\n' +
+        'Fecha: ' + d[2] + '/' + d[1] + '/' + d[0] + '\n' + 'Personas: ' + $('#e-people').value +
+        '\nSalón: ' + ($('#e-space').value || 'por definir') + ($('#e-kind').value ? '\nOcasión: ' + $('#e-kind').value : '') +
+        ($('#e-msg').value.trim() ? '\nDetalles: ' + $('#e-msg').value.trim() : '');
+      if (by === 'mail') location.href = 'mailto:reservaciones@tinjo.com?subject=' + encodeURIComponent('Evento privado · ' + $('#e-name').value.trim()) + '&body=' + encodeURIComponent(msg.replace(/\n/g, '\r\n'));
+      else window.open(WA + encodeURIComponent(msg), '_blank', 'noopener');
+      shutEvent();
+    });
+  }
+
+  /* ---------- House favourites follow the menu: price, sold out, taken off ---------- */
+  var featured = $$('[data-dish]'), wasPrice = {};
+  featured.forEach(function (li) { var p = $('.price', li); wasPrice[li.getAttribute('data-dish')] = p.getAttribute('data-price'); });
+  function renderFeatured() {
+    if (!LIVE || !featured.length) return;
+    var rows = {}, day = LIVE.today(), shown = 0;
+    LIVE.data.dishes.forEach(function (r) { rows[r.id] = r; });
+    featured.forEach(function (li) {
+      var key = li.getAttribute('data-dish'), ids = key.split(' '), p = $('.price', li), min = Infinity, gone = 0, out = 0;
+      ids.forEach(function (id, i) { /* the first id gives the price; the dish leaves the page only when all of them are gone */
+        var r = rows[id];
+        if (!r) return;
+        if (r.hidden) gone++;
+        else if (r.sold_out || (r.sold_out_until && r.sold_out_until >= day)) out++;
+        if (i === 0) ((r.data && r.data.v) || []).forEach(function (v) { if (typeof v.p === 'number') min = Math.min(min, v.p); });
+      });
+      var price = min === Infinity ? wasPrice[key] : min;
+      li.hidden = gone === ids.length;
+      li.classList.toggle('is-out', out === ids.length);
+      if (!li.hidden) shown++;
+      p.setAttribute('data-price', price);
+      p.textContent = p.hasAttribute('data-from') ? t('dishes.from', { p: money(price) }) : money(price);
+    });
+    var count = $('[data-i18n="dishes.count"]');
+    if (count) count.textContent = t('dishes.count').replace(/\d+/, shown);
+  }
+  if (LIVE) LIVE.on(function () { renderFeatured(); renderStatus(); });
 
   /* ---------- Kids' area: colour in the mural's tiger ---------- */
   var tiger = $('.kids-tiger');

@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@700&family=Instrument+Sans:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/seasons.css">
 </head>
 <body data-group="carta">
   <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -32,7 +33,7 @@
     <nav id="nav" class="bar-nav" aria-label="Principal" data-i18n-attr="aria-label:nav.aria">
       <a href="menu.html" aria-current="page" data-i18n="nav.menu">El menú</a>
       <a href="salones.html" data-i18n="nav.rooms">Salones</a>
-      <a href="index.html#historia" data-i18n="nav.story">Historia</a>
+      <a href="historia.html" data-i18n="nav.story">Historia</a>
       <a href="index.html#eventos" data-i18n="nav.more">Eventos</a>
       <a href="index.html#visita" data-i18n="nav.visit">Visítenos</a>
       <a class="btn btn-accent bar-nav-cta" href="index.html#reservar" data-i18n="foot.reserve">Reservar una mesa</a>
@@ -63,6 +64,10 @@
       <div class="finder" id="finder">
         <div class="finder-row" id="finder-main">
           <div class="groups" id="groups" role="tablist" aria-label="Cartas" data-i18n-attr="aria-label:groups.aria"></div>
+          <button type="button" class="icon-btn filter-btn" id="filter-open" aria-expanded="false" aria-controls="filters" aria-label="Filtros" data-i18n-attr="aria-label:filter.open">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+            <span class="filter-n" id="filter-n" hidden></span>
+          </button>
           <button type="button" class="icon-btn" id="search-open" aria-label="Buscar" data-i18n-attr="aria-label:search.open">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
           </button>
@@ -77,6 +82,8 @@
         </div>
         <nav class="chips" id="chips" aria-label="Categorías" data-i18n-attr="aria-label:chips.aria"></nav>
       </div>
+
+      <div class="filters" id="filters" role="group" aria-label="Filtrar los platos" data-i18n-attr="aria-label:filter.aria" hidden></div>
 
       <p class="legend" id="legend" aria-label="Qué significan las marcas" data-i18n-attr="aria-label:legend.aria"></p>
 
@@ -179,6 +186,8 @@
   <script src="js/menu-i18n.js"></script>
   <script src="js/menu-data.js"></script>
   <script src="js/menu-marks.js"></script>
+  <script src="js/live.js"></script>
   <script src="js/menu.js"></script>
+  <script src="js/seasons.js"></script>
 </body>
 </html>

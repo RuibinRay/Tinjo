@@ -18,6 +18,7 @@
   <link rel="preload" as="image" href="assets/img/tinjo-sello.webp" fetchpriority="high">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/salones.css">
+  <link rel="stylesheet" href="css/seasons.css">
   <script>
     /* js: scripted styles may apply. calm: the still page, only when the address carries ?motion=0. */
     (function () {
@@ -45,7 +46,7 @@
     <nav id="nav" class="site-nav" aria-label="Principal" data-i18n-attr="aria-label:nav.aria">
       <a href="menu.html" data-i18n="nav.menu">El menú</a>
       <a href="salones.html" aria-current="page" data-i18n="nav.rooms">Salones</a>
-      <a href="index.html#historia" data-i18n="nav.story">Historia</a>
+      <a href="historia.html" data-i18n="nav.story">Historia</a>
       <a href="index.html#eventos" data-i18n="nav.more">Eventos</a>
       <a href="index.html#visita" data-i18n="nav.visit">Visítenos</a>
     </nav>
@@ -142,7 +143,7 @@
         </div>
         <div class="ch-copy">
           <p class="ch-desc reveal" data-i18n="room.india.desc">Cabinas de madera, cortinas rojas y la luz ámbar de los faroles calados.</p>
-          <p class="ch-detail reveal" data-i18n="room.india.detail">De su cocina: samosas, Murg Masala y Palak Panner.</p>
+          <p class="ch-detail reveal" data-i18n="room.india.detail">De su cocina: samosas, Murg Masala y Palak Paneer.</p>
           <div class="ch-actions reveal">
             <a class="btn btn-accent" href="https://wa.me/50688868406?text=Hola%2C%20quisiera%20reservar%20una%20mesa%20en%20el%20Sal%C3%B3n%20Indio%20de%20Tin%20Jo." target="_blank" rel="noopener noreferrer" data-i18n="sal.reserve">Reservar en este salón</a>
             <a class="link" href="menu.html" data-i18n="sal.menu">Ver el menú</a>
@@ -385,8 +386,8 @@
         <ul>
           <li><a href="menu.html" data-i18n="menu.general">Menú general</a></li>
           <li><a href="menu.html#veg" data-i18n="menu.veg">Vegetariano</a></li>
-          <li><a href="https://tinjo.com/menu/#gluten" data-i18n="menu.gf">Sin gluten</a></li>
-          <li><a href="https://tinjo.com/menu-express/" data-i18n="menu.togo">Para llevar</a></li>
+          <li><a href="menu.html?ver=gf" data-i18n="menu.gf">Sin gluten</a></li>
+          <li><a href="menu.html?llevar=1" data-i18n="menu.togo">Para llevar</a></li>
         </ul>
       </div>
       <div>
@@ -402,7 +403,8 @@
       <div>
         <h3>Tin Jo</h3>
         <ul>
-          <li><a href="https://tinjo.com/sobre-nosotros/" data-i18n="nav.story">Historia</a></li>
+          <li><a href="historia.html" data-i18n="nav.story">Historia</a></li>
+          <li><a href="novedades.html" data-i18n="nav.news">Novedades</a></li>
           <li><a href="index.html#visita" data-i18n="footer.contact">Contacto</a></li>
           <li><a href="index.html#pedir" data-i18n="gift.cta">Pedir por WhatsApp</a></li>
         </ul>
@@ -429,7 +431,9 @@
   </dialog>
 
   <script src="js/i18n.js"></script>
+  <script src="js/live.js"></script>
   <script src="js/main.js"></script>
   <script src="js/salones.js"></script>
+  <script src="js/seasons.js"></script>
 </body>
 </html>

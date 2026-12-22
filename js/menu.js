@@ -9,7 +9,10 @@
   var PRINT_PAGES = 28;
   var PRINT_PDF = 'assets/menu/Menu_Tin_Jo_2026.pdf';
 
-  var MENU = window.TINJO_MENU || { groups: [], cats: [], items: [] };
+  /* BASE is the carta as generated; what the kitchen changes in admin.html is laid over it (js/live.js) */
+  var BASE = window.TINJO_MENU || { groups: [], cats: [], items: [] };
+  var LIVE = window.TINJO_LIVE;
+  var MENU = BASE;
   var I18N = window.TINJO_MENU_I18N || {};
   var LANGS = ['es', 'en', 'zh'];
   var HTML_LANG = { es: 'es-CR', en: 'en', zh: 'zh-Hans' };
@@ -26,14 +29,22 @@
   var table = readTable();
   var cart = {};          // "itemId|variantIndex" -> quantity
   var note = '';
+  var glutenFree = false;
+  var out = { how: 'pick', name: '', time: '', addr: '' }; // an order without a table: who, when, where
   var slipMode = 'edit';  // edit | sent | ticket
   var viewerPage = 1;
 
-  var ITEMS = {};
-  MENU.items.forEach(function (it) { ITEMS[it.id] = it; });
+  var ITEMS = {}, MARKS = {}, CATS = {};
+  function adopt() {
+    var m = LIVE ? LIVE.mergeMenu(BASE, window.TINJO_MENU_MARKS || {}) : { menu: BASE, marks: window.TINJO_MENU_MARKS || {} };
+    MENU = m.menu; MARKS = m.marks; ITEMS = {}; CATS = {};
+    MENU.items.forEach(function (it) { ITEMS[it.id] = it; });
+    MENU.cats.forEach(function (c) { CATS[c.id] = c; });
+    return JSON.stringify([MENU.items, MARKS]);
+  }
+  var menuSig = adopt();
 
   /* ---------- the marks of each dish: its country, vegetarian, how hot (js/menu-marks.js) ---------- */
-  var MARKS = window.TINJO_MENU_MARKS || {};
   function star(cx, cy, r, fill, turn) {
     var pts = [], i, a, rr;
     for (i = 0; i < 10; i++) { a = Math.PI / 5 * i - Math.PI / 2 + (turn || 0); rr = i % 2 ? r * .4 : r; pts.push((cx + rr * Math.cos(a)).toFixed(2) + ',' + (cy + rr * Math.sin(a)).toFixed(2)); }
@@ -61,11 +72,12 @@
   var LEAF = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M20 3.5C9.5 3.5 4 8.6 4 16.2V20h1.9l3-3.1c7.6-.4 11.1-5.4 11.1-13.4z" fill="currentColor"/></svg>';
   var CHILI = '<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M17.6 7.6c2.6 5.6-1.6 12.6-12 13.4-1.5.1-2.1-1.6-.8-2.2 5.2-2.4 7.2-5.6 7.4-10.4.1-2.6 4.3-3.2 5.4-.8z" fill="#C4281C"/><path d="M12.6 6.6c1.5-1.5 3.9-1.2 5 .7M15.6 5.6c0-1.6.8-2.7 2.4-3" fill="none" stroke="#4F7A1E" stroke-width="2" stroke-linecap="round"/></svg>';
   function marksOf(id) {
-    var m = { o: '', veg: 0, hot: 0 };
+    var m = { o: '', veg: 0, hot: 0, gf: 0 };
     String(MARKS[id] || '').split(/\s+/).forEach(function (k) {
       if (FLAG[k]) m.o = k;
       else if (k === 'veg') m.veg = 1;
       else if (k === 'vegopt') m.veg = 2;
+      else if (k === 'gfopt') m.gf = 1;
       else if (/^hot[123]$/.test(k)) m.hot = +k.charAt(3);
     });
     return m;
@@ -90,8 +102,6 @@
       '<span class="legend-item">' + hotHTML(2) + esc(t('mark.hot2')) + '</span>' +
       '<span class="legend-item"><span class="dish-flag is-inline">' + flagSVG('th') + '</span>' + esc(t('legend.flag')) + '</span>';
   }
-  var CATS = {};
-  MENU.cats.forEach(function (c) { CATS[c.id] = c; });
 
   /* ---------- small helpers ---------- */
   function esc(s) {
@@ -120,6 +130,7 @@
     var raw = null;
     try {
       var p = new URLSearchParams(location.search);
+      if (p.get('llevar')) { sessionStorage.removeItem('tinjo-mesa'); return null; } /* menu.html?llevar=1: an order to go */
       raw = p.get('mesa') || p.get('table') || p.get('t');
     } catch (e) {}
     if (raw != null) {
@@ -153,15 +164,17 @@
       if (!saved || !saved.at || Date.now() - saved.at > CART_HOURS * 3600e3) return;
       Object.keys(saved.cart || {}).forEach(function (k) {
         var parts = k.split('|'), it = ITEMS[parts[0]], q = saved.cart[k] | 0;
-        if (it && it.v[+parts[1]] && q > 0) cart[k] = Math.min(q, 99);
+        if (it && !it.out && it.v[+parts[1]] && q > 0) cart[k] = Math.min(q, 99);
       });
       note = String(saved.note || '').slice(0, 300);
+      glutenFree = saved.gf === true;
+      if (saved.out) Object.keys(out).forEach(function (k) { out[k] = String(saved.out[k] || out[k]).slice(0, 200); });
     } catch (e) {}
   }
   function saveCart() {
     try {
       if (!Object.keys(cart).length && !note) localStorage.removeItem(cartKey());
-      else localStorage.setItem(cartKey(), JSON.stringify({ at: Date.now(), cart: cart, note: note }));
+      else localStorage.setItem(cartKey(), JSON.stringify({ at: Date.now(), cart: cart, note: note, gf: glutenFree, out: out }));
     } catch (e) {}
   }
   function cartLines() {
@@ -218,7 +231,7 @@
         if (u.searchParams.has('lang')) { u.searchParams.set('lang', lang); history.replaceState(null, '', u); }
       } catch (e) {}
     }
-    $('#lede').textContent = t(table ? 'lede.table' : 'lede.free');
+    $('#lede').textContent = t(table ? 'lede.table' : /[?&]llevar=/.test(location.search) ? 'lede.out' : 'lede.free');
     if ($('#legend')) $('#legend').innerHTML = legendHTML();
     if (table) { $('#stamp-slot').innerHTML = stampHTML(); $('#top').classList.add('has-table'); }
     renderGroups();
@@ -228,6 +241,38 @@
     if ($('#slip').open) renderSlip();
     if ($('#viewer').open) showPage(viewerPage);
     if ($('#zoom').open && zoomId) openZoom(zoomId);
+    document.dispatchEvent(new CustomEvent('tinjo:lang', { detail: lang }));
+  }
+
+  /* ---------- filters: diet and country, for the two food cartas ---------- */
+  var filt = { veg: false, gf: false, mild: false, from: '' };
+  try {
+    var ver = new URLSearchParams(location.search).get('ver');
+    if (ver === 'gf' || ver === 'veg') filt[ver] = true;
+  } catch (e) {}
+  function foodGroup() { return group === 'carta' || group === 'veg'; }
+  function filterCount() { return foodGroup() ? (filt.veg ? 1 : 0) + (filt.gf ? 1 : 0) + (filt.mild ? 1 : 0) + (filt.from ? 1 : 0) : 0; }
+  function passes(it) {
+    if (!filterCount()) return true;
+    var m = marksOf(it.id);
+    return (!filt.veg || m.veg) && (!filt.gf || m.gf || (it.t || []).indexOf('gf') > -1) && (!filt.mild || !m.hot) && (!filt.from || m.o === filt.from);
+  }
+  function inGroup() { return MENU.items.filter(function (it) { return CATS[it.c].g === group; }); }
+  function renderFilters() {
+    var btn = $('#filter-open'), box = $('#filters'), n = filterCount(), food = foodGroup() && !query.trim();
+    btn.hidden = !foodGroup();
+    if (!food) { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.classList.toggle('is-on', n > 0);
+    $('#filter-n').hidden = !n; $('#filter-n').textContent = n;
+    if (!food) return;
+    var places = [];
+    inGroup().forEach(function (it) { var o = marksOf(it.id).o; if (o && places.indexOf(o) < 0) places.push(o); });
+    if (filt.from && places.indexOf(filt.from) < 0) places.push(filt.from);
+    var pill = function (key, val, on, label) { return '<button type="button" class="pill" data-filter="' + key + '" data-val="' + val + '" aria-pressed="' + !!on + '">' + label + '</button>'; };
+    var hits = inGroup().filter(passes).length;
+    box.innerHTML = '<p class="filters-l">' + esc(t('filter.diet')) + '</p><div class="pills">' + ['veg', 'gf', 'mild'].filter(function (k) { return k !== 'veg' || group !== 'veg'; }).map(function (k) { return pill(k, '', filt[k], esc(t('filter.' + k))); }).join('') + '</div>' +
+      '<p class="filters-l">' + esc(t('filter.from')) + '</p><div class="pills">' + places.map(function (o) { return pill('from', o, filt.from === o, '<span class="dish-flag is-inline">' + flagSVG(o) + '</span>' + esc(t('place.' + o))); }).join('') + '</div>' +
+      '<p class="filters-end"><span aria-live="polite">' + esc(hits === 1 ? t('filter.count.one') : t('filter.count', { n: hits })) + '</span>' + (n ? '<button type="button" class="link" data-filter="clear">' + esc(t('filter.clear')) + '</button>' : '') + '</p>';
   }
 
   /* ---------- the list ---------- */
@@ -239,11 +284,13 @@
   function dishHTML(it, i) {
     var name = L(it.n), orig = lang !== 'es' && it.n.es !== name ? it.n.es : '';
     var mk = marksOf(it.id);
-    var h = '<article class="dish rv' + (it.combo ? ' is-combo' : '') + (it.img ? '' : ' is-plain' + (it.v.length === 1 && !it.v[0].l && !it.x ? ' is-row' : '')) + '" id="d-' + esc(it.id) + '" style="--d:' + Math.min(i, 5) * 60 + 'ms">';
-    h += '<div class="dish-text"><h3>' + esc(name) + marksHTML(mk) + '</h3>';
+    var h = '<article class="dish rv' + (it.out ? ' is-out' : '') + (it.combo ? ' is-combo' : '') + (it.img ? '' : ' is-plain' + (it.v.length === 1 && !it.v[0].l && !it.x ? ' is-row' : '')) + '" id="d-' + esc(it.id) + '" style="--d:' + Math.min(i, 5) * 60 + 'ms">';
+    h += '<div class="dish-text">' + '<h3>' + esc(name) + marksHTML(mk) + '</h3>';
     if (orig) h += '<p class="dish-orig" lang="es">' + esc(orig) + '</p>';
     if (it.d) h += '<p class="dish-desc">' + esc(L(it.d)) + '</p>';
-    if (it.t) h += '<p class="dish-tags">' + it.t.map(function (k) { return '<span class="hl">' + esc(t('tag.' + k)) + '</span>'; }).join('') + '</p>';
+    var tags = (it.badge ? ['badge.' + it.badge] : []).concat((it.t || []).map(function (k) { return 'tag.' + k; }));
+    if (mk.gf && filt.gf && (it.t || []).indexOf('gf') < 0) tags.push('mark.gfopt');
+    if (tags.length) h += '<p class="dish-tags">' + tags.map(function (k) { return '<span class="hl' + (k.indexOf('badge.') ? '' : ' is-badge') + '">' + esc(t(k)) + '</span>'; }).join('') + '</p>';
     h += '</div>';
     if (it.img) h += '<button type="button" class="dish-pic" data-act="zoom" data-id="' + esc(it.id) + '" aria-label="' + esc(t('img.open', { n: name })) + '">' +
       '<img class="dish-img seal" src="' + esc(it.img) + '" width="720" height="720" alt="" loading="lazy" decoding="async">' +
@@ -258,11 +305,11 @@
         (v.l ? '<span class="opt-l">' + esc(L(v.l)) + '</span>' : '') +
         (v.p == null ? '<span class="opt-p is-ask">' + esc(t('ask')) + '</span>' : '<span class="opt-p">' + money(v.p) + '</span>') +
         (v.l ? '' : '<span class="opt-gap"></span>') +
-        '<span class="qty">' +
+        (it.out ? '<span class="opt-out">' + esc(t('out')) + '</span></li>' : '<span class="qty">' +
         '<button type="button" class="qty-minus" data-act="less"' + (q ? '' : ' hidden') + ' aria-label="' + esc(t('less.aria', { n: full })) + '">' + ICON.minus + '</button>' +
         '<output' + (q ? '' : ' hidden') + '>' + q + '</output>' +
         '<button type="button" class="qty-plus" data-act="more" aria-label="' + esc(t('add.aria', { n: full })) + '">' + ICON.plus + '</button>' +
-        '</span></li>';
+        '</span></li>');
     });
     h += '</ul>';
     if (it.x) {
@@ -364,16 +411,20 @@
         });
       }
     } else {
-      var cats = MENU.cats.filter(function (c) { return c.g === group; });
+      var kept = inGroup().filter(passes), picked = filterCount();
+      var cats = MENU.cats.filter(function (c) { return c.g === group && kept.some(function (it) { return it.c === c.id; }); });
+      if (picked && filt.gf) html += '<p class="filter-note">' + esc(t('filter.gf.note')) + '</p>';
+      if (picked && !kept.length) html += '<p class="empty">' + esc(t('filter.none')) + '</p>';
       $('#chips').hidden = false;
       $('#chips').innerHTML = cats.map(function (c) {
         return '<a href="#c-' + esc(c.id) + '" data-cat="' + esc(c.id) + '">' + esc(L(c.n)) + '</a>';
       }).join('');
       cats.forEach(function (c) {
-        html += catHTML(c, MENU.items.filter(function (it) { return it.c === c.id; }), false);
+        html += catHTML(c, kept.filter(function (it) { return it.c === c.id; }), false);
       });
     }
     root.innerHTML = html;
+    renderFilters();
     watch(animate);
   }
 
@@ -414,7 +465,7 @@
       a.classList.toggle('is-on', on);
       if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
       if (on && rail.scrollWidth > rail.clientWidth) {
-        var left = a.offsetLeft - (rail.clientWidth - a.offsetWidth) / 2;
+        var left = a.offsetLeft - rail.offsetLeft - (rail.clientWidth - a.offsetWidth) / 2;
         try { rail.scrollTo({ left: left, behavior: reduceMotion ? 'auto' : 'smooth' }); } catch (e) { rail.scrollLeft = left; }
       }
     });
@@ -450,15 +501,31 @@
     $('#cartbar-t').textContent = tt.sum ? money(tt.sum) : '';
     if (animate) bump($('#cartbar-n'));
   }
+  function out0() { return out; }
+  function gfLines() { /* which plates of the order can be made without gluten */
+    var yes = [], no = [];
+    cartLines().forEach(function (l) {
+      if (!/^(carta|veg)$/.test(CATS[l.item.c].g)) return;
+      ((marksOf(l.item.id).gf || (l.item.t || []).indexOf('gf') > -1) ? yes : no).push(l);
+    });
+    return { yes: yes, no: no };
+  }
   function orderText() {
     // always in Spanish: this is what the house reads
-    var tt = totals(), out = [];
-    out.push('*Tin Jo · ' + (table ? 'Mesa ' + table : 'Pedido para llevar') + '*');
+    var tt = totals(), to = out0(), out = [];
+    out.push('*Tin Jo · ' + (table ? 'Mesa ' + table : to.how === 'send' ? 'Pedido a domicilio' : 'Pedido para recoger') + '*');
     out.push('Pedido desde la carta digital');
+    if (glutenFree && gfLines().yes.length) out.push('*SIN GLUTEN: preparar así los platos marcados*');
+    if (!table) {
+      if (to.name.trim()) out.push('Nombre: ' + to.name.trim());
+      out.push('Hora: ' + (to.time ? to.time : 'lo antes posible'));
+      if (to.how === 'send' && to.addr.trim()) out.push('Dirección: ' + to.addr.trim());
+    }
     out.push('');
     cartLines().forEach(function (l) {
       var s = l.qty + ' × ' + l.item.n.es;
       if (l.variant.l) s += ' (' + l.variant.l.es + ')';
+      if (glutenFree && gfLines().yes.some(function (y) { return y.key === l.key; })) s += ' [sin gluten]';
       s += l.variant.p == null ? ' · precio por confirmar' : ' · ' + money(l.variant.p * l.qty, 'es');
       out.push(s);
     });
@@ -519,8 +586,13 @@
     var html = '<ul class="lines">' + lines.map(lineHTML).join('') + '</ul>' +
       '<button type="button" class="btn btn-paper more" data-act="addmore">' + ICON.plus + '<span>' + esc(t('cart.more')) + '</span></button>' +
       '<div class="total"><span class="total-l">' + esc(t('cart.total')) + '</span><span class="total-n">' + money(tt.sum) + '</span></div>';
-    if (tt.pending) html += '<p class="slip-fine">' + esc(tt.pending === 1 ? t('cart.pending.one') : t('cart.pending', { n: tt.pending })) + '</p>';
-    html += '<p class="slip-fine">' + esc(t('fine.price')) + '</p>' +
+    if (tt.pending) html += '<p class="slip-fine">' + esc(!table ? t('cart.pending.out', { n: tt.pending }) : tt.pending === 1 ? t('cart.pending.one') : t('cart.pending', { n: tt.pending })) + '</p>';
+    html += '<p class="slip-fine">' + esc(t('fine.price')) + '</p>';
+    var gfl = gfLines();
+    if (gfl.yes.length) html += '<label class="tick"><input type="checkbox" id="gf-all"' + (glutenFree ? ' checked' : '') + '><span><strong>' + esc(t('gf.all')) + '</strong>' +
+      esc(t('gf.p') + (glutenFree && gfl.no.length ? ' ' + t('gf.some', { n: gfl.no.map(function (l) { return L(l.item.n); }).join(lang === 'zh' ? '、' : ', ') }) : '')) + '</span></label>';
+    if (!table) html += outHTML();
+    html +=
       '<label class="note"><span>' + esc(t('cart.note')) + '</span>' +
       '<textarea id="note" maxlength="300" placeholder="' + esc(t('cart.note.ph')) + '">' + esc(note) + '</textarea></label>';
     var top = body.scrollTop;
@@ -528,8 +600,22 @@
     body.scrollTop = top;
     if (keepNote) { var n = $('#note'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
     foot.innerHTML = '<a class="btn btn-forest" id="send" target="_blank" rel="noopener" href="' + esc(sendHref()) + '">' + esc(t('cart.send')) + '</a>' +
-      '<div class="row"><button type="button" class="btn btn-paper" data-act="ticket">' + esc(t('cart.show')) + '</button>' +
+      '<div class="row' + (table ? '' : ' is-one') + '">' + (table ? '<button type="button" class="btn btn-paper" data-act="ticket">' + esc(t('cart.show')) + '</button>' : '') +
       '<button type="button" class="btn btn-paper" data-act="clear">' + esc(t('cart.clear')) + '</button></div>';
+  }
+  /* an order without a table: picked up or delivered */
+  function outHTML() {
+    var send = out.how === 'send';
+    return '<fieldset class="togo"><legend>' + esc(t('out.how')) + '</legend><div class="combo-opts">' + ['pick', 'send'].map(function (k) {
+      return '<label class="combo-opt"><input type="radio" name="togo" value="' + k + '"' + (out.how === k ? ' checked' : '') + '><span>' + esc(t('out.' + k)) + '</span></label>';
+    }).join('') + '</div><div class="togo-row"><label><span>' + esc(t('out.name')) + '</span><input type="text" id="togo-name" data-out="name" maxlength="60" autocomplete="name" required value="' + esc(out.name) + '"></label>' +
+      '<label><span>' + esc(t('out.time')) + '</span><input type="time" data-out="time" value="' + esc(out.time) + '"' + (out.time ? '' : ' class="is-empty"') + '></label></div>' +
+      (send ? '<label><span>' + esc(t('out.addr')) + '</span><textarea id="togo-addr" data-out="addr" maxlength="200" required placeholder="' + esc(t('out.addr.ph')) + '">' + esc(out.addr) + '</textarea></label>' : '') +
+      '<p class="slip-fine">' + (out.time ? '' : esc(t('out.time.ph') + (lang === 'zh' ? '' : ' '))) + esc(t(send ? 'out.p' : 'out.p.pick')) + '</p></fieldset>';
+  }
+  function togoMissing() {
+    if (table) return null;
+    return [$('#togo-name'), $('#togo-addr')].filter(function (f) { return f && !f.value.trim(); })[0] || null;
   }
   function sendHref() { return 'https://wa.me/' + ORDER_WHATSAPP + '?text=' + encodeURIComponent(orderText()); }
   function openSlip() {
@@ -642,12 +728,17 @@
     if (el.id === 'zoom-close') return closeDialog($('#zoom'));
     if (el.id === 'cartbar') return openSlip();
     if (el.id === 'slip-close') return closeDialog($('#slip'));
-    if (el.id === 'send') { setTimeout(function () { slipMode = 'sent'; renderSlip(); }, 400); return; }
+    if (el.id === 'send') {
+      var miss = togoMissing();
+      if (miss) { e.preventDefault(); miss.setCustomValidity(t('out.need')); miss.reportValidity(); miss.focus(); return; }
+      setTimeout(function () { slipMode = 'sent'; renderSlip(); }, 400);
+      return;
+    }
     if (act === 'ticket') { slipMode = 'ticket'; return renderSlip(); }
     if (act === 'keep') { slipMode = 'edit'; return renderSlip(); }
     if (act === 'clear' || act === 'again') {
       var keys = Object.keys(cart);
-      cart = {}; note = ''; saveCart();
+      cart = {}; note = ''; glutenFree = false; saveCart();
       keys.forEach(syncQty);
       renderBar(false);
       slipMode = 'edit';
@@ -659,6 +750,25 @@
     if (el.id === 'viewer-prev') return showPage(viewerPage - 1);
     if (el.id === 'viewer-next') return showPage(viewerPage + 1);
     if (el.id === 'viewer-close') return closeDialog($('#viewer'));
+
+    if (el.id === 'filter-open') {
+      var fbox = $('#filters');
+      fbox.hidden = !fbox.hidden;
+      el.setAttribute('aria-expanded', String(!fbox.hidden));
+      if (!fbox.hidden) toTop();
+      return;
+    }
+    if (el.hasAttribute('data-filter')) {
+      var fk = el.getAttribute('data-filter'), fv = el.getAttribute('data-val');
+      if (fk === 'clear') filt = { veg: false, gf: false, mild: false, from: '' };
+      else if (fk === 'from') filt.from = filt.from === fv ? '' : fv;
+      else filt[fk] = !filt[fk];
+      renderMenu(false);
+      toTop();
+      var same = $('#filters [data-filter="' + fk + '"]' + (fv ? '[data-val="' + fv + '"]' : '')) || $('#filters .pill');
+      if (same) same.focus({ preventScroll: true });
+      return;
+    }
 
     if (el.id === 'search-open') {
       $('#finder-main').hidden = true; $('#finder-search').hidden = false;
@@ -688,6 +798,21 @@
       var send = $('#send');
       if (send) send.href = sendHref();
     }
+    var f = e.target.getAttribute('data-out');
+    if (f) {
+      e.target.setCustomValidity('');
+      out[f] = e.target.value;
+      saveCart();
+      if ($('#send')) $('#send').href = sendHref();
+    }
+  });
+  $('#slip').addEventListener('change', function (e) {
+    if (e.target.id === 'gf-all') glutenFree = e.target.checked;
+    else if (e.target.name === 'togo') out.how = e.target.value;
+    else return;
+    var back = e.target.id ? '#' + e.target.id : 'input[name="togo"]:checked';
+    saveCart(); renderSlip();
+    if ($(back)) $(back).focus({ preventScroll: true });
   });
   // a tap on the dark area beside the slip closes it
   $('#slip').addEventListener('click', function (e) { if (e.target === this) closeDialog(this); });
@@ -750,6 +875,19 @@
 
   applyLang(pickLang(), false);
   renderMenu(true);
+  if (LIVE) LIVE.on(function () {
+    var sig = adopt();
+    if (sig === menuSig) return;
+    menuSig = sig;
+    Object.keys(cart).forEach(function (k) { /* a plate that is no longer served leaves the order */
+      var parts = k.split('|'), it = ITEMS[parts[0]];
+      if (!it || it.out || !it.v[+parts[1]]) delete cart[k];
+    });
+    saveCart();
+    renderMenu(false);
+    renderBar(false);
+    if ($('#slip').open && slipMode === 'edit') renderSlip();
+  });
   if (location.hash === '#impresa') setView('print', false);
   else if (/^#pagina-\d+$/.test(location.hash)) setView('print', +location.hash.slice(8));
   else toHashChip(first);

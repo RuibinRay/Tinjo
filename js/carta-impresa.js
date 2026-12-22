@@ -4,7 +4,8 @@
 (function () {
   'use strict';
 
-  var MENU = window.TINJO_MENU || { groups: [], cats: [], items: [] };
+  var BASE = window.TINJO_MENU || { groups: [], cats: [], items: [] }, LIVE = window.TINJO_LIVE;
+  var MENU = BASE;
   var PLAN = window.TINJO_PRINT || { sheets: [] };
   var I18N = window.TINJO_MENU_I18N || {};
   var HTML_LANG = { es: 'es-CR', en: 'en', zh: 'zh-Hans' };
@@ -22,8 +23,12 @@
 
   var lang = 'es';
   var CATS = {}, ITEMS = {};
-  MENU.cats.forEach(function (c) { CATS[c.id] = c; });
-  MENU.items.forEach(function (it) { ITEMS[it.id] = it; });
+  function adopt() { /* prices, new and removed dishes from admin.html */
+    MENU = LIVE ? LIVE.mergeMenu(BASE, {}).menu : BASE; ITEMS = {};
+    MENU.cats.forEach(function (c) { CATS[c.id] = c; });
+    MENU.items.forEach(function (it) { ITEMS[it.id] = it; });
+  }
+  adopt();
   var $ = function (s) { return document.querySelector(s); };
 
   function esc(s) {
@@ -104,6 +109,7 @@
     if (sheet.wide) shots = '<figure><img src="' + esc(sheet.wide) + '" alt="" style="object-position:' + esc(sheet.pos || '50% 50%') + '"></figure>';
     else (sheet.photos || []).forEach(function (p) {
       var it = ITEMS[p.id];
+      if (!it) return;
       shots += '<figure><img src="' + esc(p.src) + '" alt=""><figcaption>' + esc(it ? L(it.n) : '') + '</figcaption></figure>';
     });
     return '<section class="sheet' + (i % 2 ? ' is-flip' : '') + '" data-g="' + esc(g) + '">' +
@@ -159,4 +165,5 @@
     if (b.id === 'print') return window.print();
     if (b.hasAttribute('data-lang')) { lang = b.getAttribute('data-lang'); render(); }
   });
+  if (LIVE) LIVE.on(function () { adopt(); render(); });
 })();

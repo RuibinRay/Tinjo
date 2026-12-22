@@ -20,6 +20,7 @@
   <link rel="preload" as="image" href="assets/img/tinjo-sello.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/img/hero-dish.webp">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/seasons.css">
   <script>
     /* js: scripted styles may apply. Full motion is the default for every visitor, on every device.
        calm: the still version of the page, only when the address carries ?motion=0.
@@ -220,7 +221,7 @@
           <span class="glyph" lang="zh-Hans" aria-hidden="true">素</span>
           <span class="tile-cap" data-i18n="menu.veg">Vegetariano</span>
         </a>
-        <a class="tile tile-ochre reveal" href="https://tinjo.com/menu/#gluten">
+        <a class="tile tile-ochre reveal" href="menu.html?ver=gf">
           <span class="glyph glyph-2" lang="zh-Hans" aria-hidden="true">无麸</span>
           <span class="tile-cap" data-i18n="menu.gf">Sin gluten</span>
         </a>
@@ -248,7 +249,7 @@
           <span class="glyph" lang="zh-Hans" aria-hidden="true">童</span>
           <span class="tile-cap" data-i18n="menu.kids">Para niños</span>
         </a>
-        <a class="tile tile-forest reveal" href="https://tinjo.com/menu-express/">
+        <a class="tile tile-forest reveal" href="menu.html?llevar=1">
           <span class="glyph" lang="zh-Hans" aria-hidden="true">外</span>
           <span class="tile-cap" data-i18n="menu.togo">Para llevar</span>
         </a>
@@ -262,15 +263,15 @@
         <p data-i18n="dishes.count">8 platos</p>
       </div>
       <ul class="dish-list">
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p17-t-ramen p02-t-ramen">
           <img class="seal" src="assets/img/dish-ramen.webp" width="520" height="520" alt="" loading="lazy">
           <div>
-            <p class="dish-top"><strong data-i18n="dish.ramen.name">T-Ramen</strong><span class="price" data-price="4750" data-from="1">desde ₡4&nbsp;750</span></p>
+            <p class="dish-top"><strong data-i18n="dish.ramen.name">T-Ramen</strong><span class="price" data-price="5000" data-from="1">desde ₡5&nbsp;000</span></p>
             <p class="dish-desc" data-i18n="dish.ramen.desc">Sopa de fideos con huevo, frijol nacido y cebollín: la versión Tin Jo de un clásico.</p>
             <p class="dish-note" data-i18n="dish.ramen.note">Japón · camarón y salmón, cerdo y pollo o vegetariano</p>
           </div>
         </li>
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p04-paseo-por-asia-para-dos-personas">
           <img class="seal" src="assets/img/dish-paseo.webp" width="520" height="520" alt="" loading="lazy">
           <div>
             <p class="dish-top"><strong data-i18n="dish.paseo.name">Paseo por Asia</strong><span class="price" data-price="12000">₡12&nbsp;000</span></p>
@@ -278,7 +279,7 @@
             <p class="dish-note" data-i18n="dish.paseo.note">Cuatro bocados para compartir</p>
           </div>
         </li>
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p06-californiano">
           <img class="seal" src="assets/img/dish-californiano.webp" width="520" height="520" alt="" loading="lazy">
           <div>
             <p class="dish-top"><strong data-i18n="dish.californiano.name">Californiano</strong><span class="price" data-price="7900">₡7&nbsp;900</span></p>
@@ -286,7 +287,7 @@
             <p class="dish-note" data-i18n="dish.californiano.note">Japón</p>
           </div>
         </li>
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p07-curry-de-camaron-y-pina">
           <img class="seal" src="assets/img/dish-curry-pina.webp" width="520" height="520" alt="" loading="lazy">
           <div>
             <p class="dish-top"><strong data-i18n="dish.curry.name">Curry de camarón y piña</strong><span class="price" data-price="13750">₡13&nbsp;750</span></p>
@@ -294,15 +295,15 @@
             <p class="dish-note" data-i18n="dish.curry.note">Tailandia</p>
           </div>
         </li>
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p08-palet-panner-espinaca-con-queso">
           <img class="seal" src="assets/img/dish-palak.webp" width="520" height="520" alt="" loading="lazy">
           <div>
-            <p class="dish-top"><strong data-i18n="dish.palak.name">Palak Panner</strong><span class="price" data-price="8250">₡8&nbsp;250</span></p>
+            <p class="dish-top"><strong data-i18n="dish.palak.name">Palak Paneer</strong><span class="price" data-price="8250">₡8&nbsp;250</span></p>
             <p class="dish-desc" data-i18n="dish.palak.desc">Espinaca con queso en una salsa de ajo, jengibre y comino.</p>
             <p class="dish-note" data-i18n="dish.palak.note">India</p>
           </div>
         </li>
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p12-mongolian-beef-tin-jo">
           <img class="seal" src="assets/img/dish-mongolian.webp" width="520" height="520" alt="" loading="lazy">
           <div>
             <p class="dish-top"><strong data-i18n="dish.mongolian.name">Mongolian Beef Tin Jo</strong><span class="price" data-price="11000">₡11&nbsp;000</span></p>
@@ -310,7 +311,7 @@
             <p class="dish-note" data-i18n="dish.mongolian.note">China</p>
           </div>
         </li>
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p13-pollo-frito-coreano">
           <img class="seal" src="assets/img/dish-coreano.webp" width="520" height="520" alt="" loading="lazy">
           <div>
             <p class="dish-top"><strong data-i18n="dish.coreano.name">Pollo frito coreano</strong><span class="price" data-price="9300">₡9&nbsp;300</span></p>
@@ -318,7 +319,7 @@
             <p class="dish-note" data-i18n="dish.coreano.note">Corea</p>
           </div>
         </li>
-        <li class="dish reveal">
+        <li class="dish reveal" data-dish="p15-pad-thai">
           <img class="seal" src="assets/img/dish-padthai.webp" width="520" height="520" alt="" loading="lazy">
           <div>
             <p class="dish-top"><strong data-i18n="dish.padthai.name">Pad Thai</strong><span class="price" data-price="9000" data-from="1">desde ₡9&nbsp;000</span></p>
@@ -329,7 +330,7 @@
       </ul>
       <div class="dishes-foot reveal">
         <p data-i18n="dishes.priceNote">Precios en colones; incluyen 13&nbsp;% de impuestos y 10&nbsp;% de servicio. Para alergias o restricciones, consulte a nuestro personal.</p>
-        <a class="btn btn-forest" href="https://tinjo.com/wp-content/uploads/2026/06/Menu-Final-Tin-Jo.pdf" target="_blank" rel="noopener noreferrer" data-i18n="dishes.all">Ver el menú completo</a>
+        <a class="btn btn-forest" href="menu.html" data-i18n="dishes.all">Ver el menú completo</a>
       </div>
     </section>
 
@@ -353,7 +354,7 @@
               <p data-i18n="about.b2.p">La hija mayor, María, volvió con su esposo Roberto después de vivir en Tailandia y recorrer Asia. Juntos sumaron al menú y a los salones cada país que visitaron.</p>
             </div>
           </div>
-          <a class="btn btn-accent reveal" href="https://tinjo.com/sobre-nosotros/" data-i18n="about.cta">Leer la historia completa</a>
+          <a class="btn btn-accent reveal" href="historia.html" data-i18n="about.cta">Leer la historia completa</a>
         </div>
       </div>
     </section>
@@ -404,7 +405,7 @@
       </div>
       <div class="events-actions reveal">
         <img class="events-vase" src="assets/img/deco/BAM-A03.webp" width="569" height="782" alt="" aria-hidden="true" loading="lazy">
-        <a class="btn btn-accent" href="https://tinjo.com/eventos-privados/" data-i18n="events.cta" data-i18n-attr="href:events.url">Contáctenos para su evento</a>
+        <button type="button" class="btn btn-accent" id="event-open" data-i18n="events.cta">Contáctenos para su evento</button>
         <a class="link" href="https://wa.me/50688868406?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20los%20salones%20y%20eventos%20privados%20de%20Tin%20Jo." target="_blank" rel="noopener noreferrer" data-i18n="events.wa">o escríbanos por WhatsApp</a>
       </div>
     </section>
@@ -420,7 +421,7 @@
         </ul>
         <div class="kids-actions reveal" style="--d:240ms">
           <a class="btn btn-night" href="https://wa.me/50688868406?text=Hola%2C%20quisiera%20reservar%20una%20mesa%20en%20Tin%20Jo%20cerca%20del%20%C3%A1rea%20de%20ni%C3%B1os%20para%20el%20fin%20de%20semana." target="_blank" rel="noopener noreferrer" data-i18n="kids.cta">Reservar con niños</a>
-          <a class="link" href="https://tinjo.com/area-de-ninos-tin-jo-en-el-salon-bambu/" data-i18n="kids.more">Conocer el área</a>
+          <a class="link" href="salones.html#bambu" data-i18n="kids.more">Ver el Salón Bambú</a>
         </div>
       </div>
       <div class="kids-sheet reveal" style="--d:120ms">
@@ -504,7 +505,6 @@
           <input type="hidden" name="text" value="Hola, quisiera una Tarjeta de Regalo Tin Jo.">
           <div class="gift-actions">
             <a class="btn btn-accent" id="gift-send" href="https://wa.me/50688868406?text=Hola%2C%20quisiera%20una%20Tarjeta%20de%20Regalo%20Tin%20Jo." target="_blank" rel="noopener noreferrer" data-i18n="gift.cta">Pedir por WhatsApp</a>
-            <a class="link" href="https://tinjo.com/tarjeta-regalo/" data-i18n="gift.more" data-i18n-attr="href:gift.url">Más sobre la tarjeta</a>
           </div>
         </form>
         <p class="gift-note reveal" style="--d:240ms" data-i18n="gift.note">Del monto que usted elija. No vence, y el saldo queda para otra visita.</p>
@@ -520,7 +520,7 @@
         <p class="more-areas reveal" style="--d:140ms" data-i18n="more.express.p">A domicilio hasta San Francisco de Heredia, Lomas de Ayarco, Desamparados y más.</p>
         <div class="more-actions reveal" style="--d:200ms">
           <a class="btn btn-paper" href="https://wa.me/50688868406?text=Hola%2C%20quiero%20hacer%20un%20pedido%20en%20Tin%20Jo." target="_blank" rel="noopener noreferrer" data-i18n="gift.cta">Pedir por WhatsApp</a>
-          <a class="link" href="https://tinjo.com/menu-express/" data-i18n="more.express.a">Ver el menú express</a>
+          <a class="link" href="menu.html?llevar=1" data-i18n="more.express.a">Armar el pedido en la carta</a>
         </div>
       </div>
       <figure class="more-photo reveal">
@@ -555,12 +555,12 @@
           <div class="form-row">
             <label><span data-i18n="form.guests">Personas</span>
               <select name="personas" id="f-guests" required>
-                <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option value="más de 10" data-i18n="form.more10">Más de 10</option>
+                <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option value="más de 20" data-i18n="form.more10">Más de 20</option>
               </select>
             </label>
             <label><span data-i18n="form.room">Salón preferido</span>
               <select name="salon" id="f-room">
-                <option value="" data-i18n="form.any">Sin preferencia</option>
+                <option value="" data-i18n="form.any">Cualquiera</option>
                 <option value="Salón Chino" data-i18n="room.china.title">Salón Chino</option>
                 <option value="Salón Indio" data-i18n="room.india.title">Salón Indio</option>
                 <option value="Salón Indonesio" data-i18n="room.indonesia.title">Salón Indonesio</option>
@@ -570,6 +570,26 @@
               </select>
             </label>
           </div>
+          <p class="form-hint" id="f-big" hidden><a href="#eventos" data-i18n="form.big">Para más de 20 personas le ayudamos mejor con un evento privado.</a></p>
+          <details class="coupon-extra">
+            <summary><strong data-i18n="form.extra">Agregar detalles</strong><span data-i18n="form.extra.p">Cumpleaños, silla de bebé, cuentas separadas…</span></summary>
+            <div class="coupon-extra-in">
+              <label><span data-i18n="form.contact">Teléfono o correo</span>
+                <input type="text" id="f-contact" maxlength="80" autocomplete="tel" placeholder="Para confirmarle" data-i18n-attr="placeholder:form.contact.ph">
+              </label>
+              <div class="form-row">
+                <label><span data-i18n="form.occasion">Ocasión</span><select id="f-occasion"><option value="" data-i18n="form.none">Sin ocasión</option><option value="Cumpleaños" data-i18n="form.o1">Cumpleaños</option><option value="Aniversario" data-i18n="form.o2">Aniversario</option><option value="Graduación" data-i18n="form.o3">Graduación</option><option value="Propuesta de matrimonio" data-i18n="form.o4">Propuesta de matrimonio</option><option value="Celebrar la vida" data-i18n="form.o5">Celebrar la vida</option><option value="Otra" data-i18n="form.o6">Otra</option></select></label>
+                <label id="f-honored-box" hidden><span data-i18n="form.honored">Personas que celebran</span><input type="number" id="f-honored" min="1" max="20" inputmode="numeric" value="1"></label>
+                <label><span data-i18n="form.baby">Sillas de bebé</span><select id="f-baby"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+              </div>
+              <label class="check"><input type="checkbox" id="f-first"><span data-i18n="form.first">Es nuestra primera visita</span></label>
+              <label class="check"><input type="checkbox" id="f-split"><span data-i18n="form.split">Cuentas separadas</span></label>
+              <label><span data-i18n="form.heard">¿Cómo supo de nosotros?</span><select id="f-heard"><option value=""></option><option value="Ya éramos clientes" data-i18n="form.h1">Ya éramos clientes</option><option value="Un amigo o familiar" data-i18n="form.h2">Un amigo o familiar</option><option value="Google" data-i18n="form.h3">Google</option><option value="Redes sociales" data-i18n="form.h4">Redes sociales</option><option value="Hotel o guía" data-i18n="form.h5">Hotel o guía</option><option value="Otro" data-i18n="form.h6">Otro</option></select></label>
+              <label><span data-i18n="form.notes">Comentarios</span>
+                <textarea id="f-notes" maxlength="400" rows="3" placeholder="Alergias, hora de llegada, algo que debamos saber" data-i18n-attr="placeholder:form.notes.ph"></textarea>
+              </label>
+            </div>
+          </details>
           <input type="hidden" name="text" id="f-text" value="Hola, quisiera reservar una mesa en Tin Jo.">
           <button class="coupon-submit" type="submit" data-i18n="form.submit">Enviar por WhatsApp</button>
         </form>
@@ -640,8 +660,8 @@
         <ul>
           <li><a href="menu.html" data-i18n="menu.general">Menú general</a></li>
           <li><a href="menu.html#veg" data-i18n="menu.veg">Vegetariano</a></li>
-          <li><a href="https://tinjo.com/menu/#gluten" data-i18n="menu.gf">Sin gluten</a></li>
-          <li><a href="https://tinjo.com/menu-express/" data-i18n="menu.togo">Para llevar</a></li>
+          <li><a href="menu.html?ver=gf" data-i18n="menu.gf">Sin gluten</a></li>
+          <li><a href="menu.html?llevar=1" data-i18n="menu.togo">Para llevar</a></li>
         </ul>
       </div>
       <div>
@@ -657,7 +677,8 @@
       <div>
         <h3>Tin Jo</h3>
         <ul>
-          <li><a href="https://tinjo.com/sobre-nosotros/" data-i18n="nav.story">Historia</a></li>
+          <li><a href="historia.html" data-i18n="nav.story">Historia</a></li>
+          <li><a href="novedades.html" data-i18n="nav.news">Novedades</a></li>
           <li><a href="#visita" data-i18n="footer.contact">Contacto</a></li>
           <li><a href="#pedir" data-i18n="gift.cta">Pedir por WhatsApp</a></li>
         </ul>
@@ -674,7 +695,37 @@
     <span data-i18n="chat">Chatee con nosotros</span>
   </a>
 
+  <!-- Evento privado: la solicitud se escribe aquí y sale por WhatsApp o por correo -->
+  <dialog class="sheet" id="event-dialog" aria-labelledby="event-title">
+    <form class="coupon-form sheet-form" id="event-form" method="dialog">
+      <div class="sheet-head">
+        <h2 id="event-title" data-i18n="events.form.h">Cuéntenos de su evento</h2>
+        <button type="button" class="sheet-x" id="event-close" aria-label="Cerrar" data-i18n-attr="aria-label:form.close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </div>
+      <p data-i18n="events.form.p">Con estos datos preparamos una propuesta de salón y menú. Le respondemos por el medio que prefiera.</p>
+      <div class="form-row">
+        <label><span data-i18n="form.name">Su nombre</span><input type="text" id="e-name" autocomplete="name" required maxlength="80"></label>
+        <label><span data-i18n="form.contact">Teléfono o correo</span><input type="text" id="e-contact" autocomplete="tel" required maxlength="80"></label>
+      </div>
+      <div class="form-row">
+        <label><span data-i18n="form.date">Fecha</span><input type="date" id="e-date" required></label>
+        <label><span data-i18n="form.guests">Personas</span><input type="number" id="e-people" min="1" max="200" inputmode="numeric" required></label>
+      </div>
+      <div class="form-row">
+        <label><span data-i18n="events.space">Salón</span><select id="e-space"><option value="" data-i18n="events.any">Aún no lo sé</option><option value="Patio Japonés" data-space="patio" data-i18n="events.s.patio">Patio Japonés</option><option value="Salón Wok" data-space="wok" data-i18n="events.s.wok">Salón Wok</option><option value="Lounge Nandini" data-space="nandini" data-i18n="events.s.nandini">Lounge Nandini</option><option value="Salón Japonés" data-space="japones" data-i18n="events.s.japones">Salón Japonés</option><option value="Salón Bambú" data-space="bambu" data-i18n="events.s.bambu">Salón Bambú</option></select></label>
+        <label><span data-i18n="events.kind">¿Qué celebra?</span><select id="e-kind"><option value="" data-i18n="form.none">Sin ocasión</option><option value="Cumpleaños" data-i18n="form.o1">Cumpleaños</option><option value="Aniversario" data-i18n="form.o2">Aniversario</option><option value="Graduación" data-i18n="form.o3">Graduación</option><option value="Propuesta de matrimonio" data-i18n="form.o4">Propuesta de matrimonio</option><option value="Celebrar la vida" data-i18n="form.o5">Celebrar la vida</option><option value="Otra" data-i18n="form.o6">Otra</option></select></label>
+      </div>
+      <label><span data-i18n="events.msg">Detalles</span><textarea id="e-msg" maxlength="600" rows="4" placeholder="Horario, menú, alergias, decoración…" data-i18n-attr="placeholder:events.msg.ph"></textarea></label>
+      <div class="sheet-actions">
+        <button type="submit" class="coupon-submit" value="wa" data-i18n="form.submit">Enviar por WhatsApp</button>
+        <button type="submit" class="coupon-submit is-second" value="mail" data-i18n="events.mail">Enviar por correo</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="js/i18n.js"></script>
+  <script src="js/live.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/seasons.js"></script>
 </body>
 </html>

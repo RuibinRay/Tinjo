@@ -1,0 +1,75 @@
+/* Tin Jo — historia.html and novedades.html (on top of styles.css) */
+.his h1, .nov h1 { font-size: clamp(2rem, 6.4vw, 6.75rem); font-weight: 400; letter-spacing: -0.04em; line-height: .98; color: var(--brass-light); }
+.his h2, .nov .page-end h2 { font-size: clamp(2rem, 4.6vw, 4.75rem); font-weight: 420; letter-spacing: -0.035em; line-height: 1; }
+:lang(zh-Hans) .his h1, :lang(zh-Hans) .nov h1, .his:lang(zh-Hans) h1, .nov:lang(zh-Hans) h1 { letter-spacing: 0; line-height: 1.14; }
+.his:lang(zh-Hans) h2 { letter-spacing: 0; line-height: 1.16; }
+.his-text p, .his-asia-text p { max-width: 54ch; margin-top: 18px; font-size: 1.125rem; line-height: 1.6; }
+
+.his-top { padding-top: clamp(32px, 5vw, 80px); }
+.his-top-text { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 20px var(--m); align-items: end; padding: 0 var(--m); }
+.his-top-text .lede { max-width: 36ch; }
+.his-house { display: block; width: 100%; height: clamp(300px, 64svh, 760px); margin-top: clamp(24px, 3.4vw, 56px); object-fit: cover; object-position: 50% 58%; }
+
+.his-casa { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 96px); align-items: center; padding: var(--section) var(--m) 0; }
+.his-casa > img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r); }
+
+/* The road: five stops, each a step further along */
+.his-road { margin-top: var(--section); padding: clamp(48px, 7vw, 112px) var(--m); background: var(--brass); color: var(--night); }
+.his-road-head { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 16px var(--m); align-items: end; }
+.his-stops { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: clamp(32px, 4.6vw, 72px); align-items: end; }
+.his-stops li { padding: 20px 18px 24px; border-radius: var(--r-sm); background: var(--brass-light); min-height: calc(200px + var(--step, 0) * 34px); }
+.his-stops li:nth-child(2) { --step: 1; } .his-stops li:nth-child(3) { --step: 2; } .his-stops li:nth-child(4) { --step: 3; }
+.his-stops li:nth-child(5) { --step: 4; background: var(--night); color: var(--ivory); }
+.his-stops h3 { font-size: clamp(1.375rem, 1.9vw, 1.875rem); letter-spacing: -0.02em; }
+.his-stops p { margin-top: 10px; line-height: 1.45; }
+
+.his-asia { padding-top: var(--section); }
+.his-asia-text { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 20px var(--m); padding: 0 var(--m); }
+.his-asia-text p:first-child { margin-top: 0; }
+.his-asia-text .link { display: inline-block; margin-top: 22px; }
+.his-rooms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: clamp(32px, 4.6vw, 72px); padding: 0 var(--m); }
+.his-rooms img { width: 100%; height: clamp(220px, 34vw, 560px); object-fit: cover; border-radius: var(--r-sm); }
+
+.his-legend { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 96px); align-items: center; margin-top: var(--section); padding: clamp(48px, 7vw, 112px) var(--m); background: var(--forest); color: var(--ivory); }
+.his-legend > img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+
+.page-end { display: grid; gap: 18px; padding: var(--section) var(--m); }
+.page-end .lede { max-width: 40ch; }
+.page-end-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+/* News: the latest one large, the rest side by side */
+.news { padding: clamp(32px, 5vw, 80px) var(--m) 0; }
+.news-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 16px var(--m); align-items: end; }
+.news-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px) clamp(16px, 2.4vw, 32px); margin-top: clamp(28px, 4vw, 64px); }
+.news-empty { grid-column: 1 / -1; font-size: var(--t3); color: var(--muted); }
+.post { min-width: 0; }
+.post img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r); }
+.post-text { padding-top: 18px; }
+.post h2 { font-size: clamp(1.5rem, 2.4vw, 2.25rem); letter-spacing: -0.02em; line-height: 1.08; }
+.post time { display: block; margin-top: 6px; color: var(--muted); }
+.post p { max-width: 58ch; margin-top: 12px; line-height: 1.55; }
+.post.is-first { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; border-radius: var(--r); overflow: hidden; background: var(--forest); }
+.post.is-first img { height: 100%; min-height: clamp(280px, 34vw, 520px); aspect-ratio: auto; border-radius: 0; }
+.post.is-first .post-text { padding: clamp(22px, 3.4vw, 52px); }
+.post.is-first h2 { font-size: clamp(1.75rem, 3.6vw, 3.5rem); }
+.post.is-first time { color: var(--brass-light); }
+.post.is-first.is-plain { grid-template-columns: minmax(0, 1fr); }
+.post.is-plain:not(.is-first) { padding: 24px; border-radius: var(--r); background: var(--surface); }
+.post.is-plain:not(.is-first) .post-text { padding-top: 0; }
+
+@media (max-width: 900px) {
+  .his-top-text, .his-casa, .his-road-head, .his-asia-text, .his-legend, .news-head, .post.is-first { grid-template-columns: minmax(0, 1fr); }
+  .his-casa > img { aspect-ratio: 4 / 3; }
+  .his-stops { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .his-stops li { min-height: 0; padding: 18px; margin-left: calc(var(--step, 0) * 4%); }
+  .his-rooms { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .his-rooms img { flex: 0 0 74%; height: 56vw; max-height: 380px; scroll-snap-align: center; }
+  .his-rooms::-webkit-scrollbar { display: none; }
+  .post.is-first img { min-height: 0; aspect-ratio: 3 / 2; height: auto; }
+}
+@media (max-width: 640px) {
+  .his h1, .nov h1 { font-size: clamp(1.9rem, 10vw, 3rem); }
+  .news-list { grid-template-columns: minmax(0, 1fr); }
+  .his-house { height: 46svh; }
+  .page-end-actions .btn { flex: 1 1 100%; }
+}

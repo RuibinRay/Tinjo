@@ -146,6 +146,20 @@ a.row-go:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .season-sw { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-s); }
 .season-sw img { width: 38px; height: 38px; object-fit: contain; }
 
+/* What the site wears now: the state and the calendar switch, beside the real page in small */
+.now { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 16px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+#s-now { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 20px 20px 18px; }
+.now-top { display: flex; align-items: flex-start; gap: 16px; }
+.now-top .season-sw { width: 64px; height: 64px; } .now-top .season-sw img { width: 56px; height: 56px; }
+.now-top small { font-size: 14px; color: var(--soft); }
+.now-top h2 { margin: 0 0 4px; font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; }
+.now p { max-width: 56ch; color: var(--soft); }
+.now-auto { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-top: 16px; border-top: 1px solid var(--line-2); }
+.now-page { position: relative; width: 236px; height: 310px; overflow: hidden; background: var(--mute); }
+.now-page iframe { position: absolute; left: 0; top: 0; width: 390px; height: 513px; border: 0; transform: scale(.6052); transform-origin: 0 0; pointer-events: none; }
+.switch:disabled { cursor: progress; }
+@media (max-width: 760px) { .now { grid-template-columns: minmax(0, 1fr); } .now-page { justify-self: center; height: 190px; margin-bottom: 18px; border-radius: var(--r); } }
+
 /* Forms */
 .set { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px 32px; padding: 20px 16px; border-top: 1px solid var(--line-2); }
 .set:first-child { border-top: 0; }

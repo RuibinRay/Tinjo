@@ -309,7 +309,20 @@ window.TINJO_I18N = {
     'news.desc': 'Noticias, platos de temporada y fechas especiales del restaurante Tin Jo en San José.',
     'news.more': '¿Se le antojó algo?',
     'news.menu': 'Ver el menú',
-    'chat': 'Chatee con nosotros'
+    'chat': 'Chatee con nosotros',
+    'hero.rating': '<b>4.6</b> en Google, con más de 3&nbsp;000 reseñas',
+    'menu.cartas': 'Cartas',
+    'country.china': 'China',
+    'country.thailand': 'Tailandia',
+    'country.india': 'India',
+    'country.japan': 'Japón',
+    'country.korea': 'Corea',
+    'door.more': 'Mapa, horario y teléfono',
+    'party.h2': 'Celebre con nosotros',
+    'events.spaces': 'Salones y personas',
+    'kids.open': 'Colorear el tigre',
+    'gift.open': 'Preparar la tarjeta',
+    'dock.aria': 'Accesos rápidos'
   },
 
   en: {
@@ -619,7 +632,20 @@ window.TINJO_I18N = {
     'news.desc': 'News, seasonal dishes and special dates at Tin Jo restaurant in San José.',
     'news.more': 'Hungry already?',
     'news.menu': 'See the menu',
-    'chat': 'Chat with us'
+    'chat': 'Chat with us',
+    'hero.rating': '<b>4.6</b> on Google, from more than 3,000 reviews',
+    'menu.cartas': 'Menus',
+    'country.china': 'China',
+    'country.thailand': 'Thailand',
+    'country.india': 'India',
+    'country.japan': 'Japan',
+    'country.korea': 'Korea',
+    'door.more': 'Map, hours and phone',
+    'party.h2': 'Celebrate with us',
+    'events.spaces': 'Rooms and guests',
+    'kids.open': 'Colour the tiger',
+    'gift.open': 'Make the card',
+    'dock.aria': 'Quick links'
   },
 
   zh: {
@@ -929,6 +955,19 @@ window.TINJO_I18N = {
     'news.desc': '圣何塞 Tin Jo 餐厅的最新消息、时令菜品与节日活动。',
     'news.more': '想吃点什么？',
     'news.menu': '查看菜单',
-    'chat': '在线咨询'
+    'chat': '在线咨询',
+    'hero.rating': 'Google 评分 <b>4.6</b>，超过 3000 条评价',
+    'menu.cartas': '菜单分类',
+    'country.china': '中国',
+    'country.thailand': '泰国',
+    'country.india': '印度',
+    'country.japan': '日本',
+    'country.korea': '韩国',
+    'door.more': '地图、营业时间和电话',
+    'party.h2': '来这里庆祝',
+    'events.spaces': '厅室与人数',
+    'kids.open': '给老虎涂色',
+    'gift.open': '制作礼品卡',
+    'dock.aria': '快捷入口'
   }
 };

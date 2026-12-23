@@ -84,7 +84,7 @@
       if (o.prefer) h.Prefer = o.prefer;
       Object.keys(o.headers || {}).forEach(function (k) { h[k] = o.headers[k]; });
       return http(API + path, { method: o.method || 'GET', headers: h, body: o.raw || (o.body ? JSON.stringify(o.body) : undefined), cache: 'no-store' });
-    });
+    }).then(function (r) { if (o.method && o.method !== 'GET') LIVE.ping(); return r; });
   }
 
   /* ---------- where things are kept: the database, or this browser in trial mode ---------- */
@@ -92,7 +92,7 @@
   function demoRead() { return readJSON(localStorage, LIVE.demoStore) || { dishes: [], settings: {}, posts: null }; }
   function demoWrite() {
     var d = { dishes: Object.keys(rows).map(function (k) { return rows[k]; }), settings: { seasons: settings.seasons || {}, notices: settings.notices || {} }, posts: posts, plan: plan };
-    try { localStorage.setItem(LIVE.demoStore, JSON.stringify(d)); return Promise.resolve(); } catch (e) { return Promise.reject(fail('full')); }
+    try { localStorage.setItem(LIVE.demoStore, JSON.stringify(d)); LIVE.ping(); return Promise.resolve(); } catch (e) { return Promise.reject(fail('full')); }
   }
   function load() {
     if (demo) {
@@ -768,9 +768,10 @@
   function seasonOf(id) { return seasonList().filter(function (s) { return s.id === id; })[0]; }
   function seasonState(s) {
     var day = LIVE.today(), r = SEAS.range(s, day);
-    if (!s.on) return pill(t('s.off'));
+    if ((SEAS.active(settings.seasons || {}, day) || {}).id === s.id) return pill(t('s.live'), 'ok');
+    if (!s.on) return '';
     if (!r || r.to < day) return pill(t('s.past'));
-    return r.from <= day ? pill(t('s.live'), 'ok') : pill(t('s.on', { d: dateText(r.from) }), 'warn');
+    return r.from <= day ? '' : pill(t('s.on', { d: dateText(r.from) }));
   }
   function seasonDates(s) {
     var r = SEAS.range(s, LIVE.today());
@@ -779,14 +780,52 @@
     try { return tico(new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }).formatRange(new Date(r.from + 'T12:00:00Z'), new Date(r.to + 'T12:00:00Z'))); }
     catch (e) { return dateText(r.from) + ' – ' + dateText(r.to); }
   }
+  /* The switch of a theme means "on the site now": one at a time. The calendar is the other switch, at the top. */
   function viewSeasons() {
-    var now = SEAS.active(settings.seasons || {}, LIVE.today()), all = seasonList(), off = all.filter(function (s) { return !s.on; }).length;
-    shell('fechas', head(t('s.h'), now ? t('s.now', { n: L(now.name) }) : t('s.nothing'), '<a class="btn is-main" href="#fechas/nueva">' + T('s.add') + '</a>') +
-      '<div class="panel"><div class="panel-h"><p>' + T('s.p') + '</p><button type="button" class="btn" data-act="s-all" data-on="' + (off ? 1 : '') + '">' + T(off ? 's.all.on' : 's.all.off') + '</button></div><ul class="rows">' + all.map(function (s) {
-        return '<li><a class="row-go" href="#fechas/' + esc(s.id) + '"><span class="season-sw" data-bar="' + esc(s.wall || s.bar) + '">' + (s.look ? '<img alt="" loading="lazy" src="' + SEAS.pic(s, 'top') + '">' : '') + '</span><span class="row-t"><b>' + esc(L(s.name)) + '</b><small>' + esc(seasonDates(s)) + ' ' + seasonState(s) + '</small></span></a>' +
-          sw(s.on, t('s.toggle', { n: L(s.name) }), 'data-act="s-on" data-id="' + esc(s.id) + '"') + '</li>';
-      }).join('') + '</ul></div>');
+    shell('fechas', head(t('s.h'), '', '<a class="btn" href="#fechas/nueva">' + T('s.add') + '</a>') +
+      '<div class="now"><div id="s-now"></div><div class="now-page"><iframe title="' + T('s.page') + '" tabindex="-1" src="index.html?intro=0' + (demo ? '&demo=1' : '') + '&lang=' + lang + '"></iframe></div></div>' +
+      '<div class="panel"><ul class="rows" id="s-list"></ul></div>');
+    paintSeasons();
+  }
+  function paintSeasons(busy) {
+    var day = LIVE.today(), all = seasonList(), now = SEAS.active(settings.seasons || {}, day), hand = SEAS.picked(settings.seasons || {}, day), pick = (settings.seasons || {}).pick || {};
+    var auto = all.filter(function (s) { return s.on; }).length, off = busy ? ' disabled' : '', r = now && SEAS.range(now, day);
+    $('#s-now').innerHTML = '<div class="now-top" aria-live="polite">' + (now ? swatchOf(now) : '') + '<div><small>' + T('s.now') + '</small><h2>' + esc(now ? L(now.name) : t('s.nothing')) + '</h2><p>' +
+      esc(!now ? t('s.nothing.p') : !hand ? t('s.till.auto', { d: dateText(r.to) }) : pick.until ? t('s.till', { d: dateText(pick.until) }) : t('s.till.off')) + '</p></div></div>' +
+      '<div class="now-auto"><div><b>' + T('s.auto') + '</b><p>' + esc(t('s.auto.p')) + '</p>' + (auto && auto < all.length ? '<p>' + esc(t('s.auto.some', { n: auto, all: all.length })) + ' <button type="button" class="text-btn" data-act="s-all" data-on="1"' + off + '>' + T('s.all.on') + '</button></p>' : '') + '</div>' +
+      sw(auto, t('s.auto'), 'data-act="s-all" data-on="' + (auto ? '' : 1) + '"' + off) + '</div>';
+    $('#s-list').innerHTML = all.map(function (s) {
+      return '<li><a class="row-go" href="#fechas/' + esc(s.id) + '">' + swatchOf(s) + '<span class="row-t"><b>' + esc(L(s.name)) + '</b><small>' + esc(seasonDates(s)) + ' ' + seasonState(s) + '</small></span></a>' +
+        sw(now && now.id === s.id, t('s.toggle', { n: L(s.name) }), 'data-act="s-on" data-id="' + esc(s.id) + '"' + off) + '</li>';
+    }).join('');
     $$('[data-bar]').forEach(function (e) { e.style.backgroundColor = e.getAttribute('data-bar'); });
+  }
+  function swatchOf(s) { return '<span class="season-sw" data-bar="' + esc(s.wall || s.bar) + '">' + (s.look ? '<img alt="" src="' + SEAS.pic(s, 'top') + '">' : '') + '</span>'; }
+  /* change the themes: shown at once, then saved; if someone else saved in between, the change is made again on top of theirs */
+  function setSeasons(change, done) {
+    var was = settings.seasons, next = change(copy(was)), here = location.hash;
+    settings.seasons = next; paintSeasons(true);
+    return saveSetting('seasons', next).catch(function (e) {
+      if (e.kind !== 'conflict') throw e;
+      return saveSetting('seasons', change(copy(settings.seasons)));
+    }).then(function () { toast(done()); }, function (e) { if (e.kind !== 'conflict') settings.seasons = was; oops(e); }).then(function () { if (location.hash === here && $('#s-list')) paintSeasons(); });
+  }
+  function wearSeason(id) {
+    var day = LIVE.today();
+    if ((SEAS.active(settings.seasons || {}, day) || {}).id !== id) return setSeasons(function (all) { /* on: this one, now; the one before steps aside */
+      var r = SEAS.range(seasonOf(id), day);
+      all.pick = { id: id, from: day };
+      if (r && r.to >= day && r.from <= LIVE.addDays(day, 45)) all.pick.until = r.to; /* near its dates it leaves with them; far from them it stays until switched off */
+      return all;
+    }, function () { return t('s.done.on', { n: L(seasonOf(id).name) }); });
+    return setSeasons(function (all) { /* off: back to the calendar, and if the calendar would bring the same one, that one is taken out of it */
+      delete all.pick;
+      if ((SEAS.active(all, day) || {}).id === id) {
+        var own = (all.custom || []).filter(function (x) { return x.id === id; })[0];
+        if (own) own.on = false; else { all.items = all.items || {}; all.items[id] = all.items[id] || {}; all.items[id].on = false; }
+      }
+      return all;
+    }, function () { var n = SEAS.active(settings.seasons || {}, day); return n ? t('s.done.back', { n: L(n.name) }) : t('s.done.off'); });
   }
   function copy(o) { return JSON.parse(JSON.stringify(o || {})); }
   function withSeason(s, value) { /* the settings with one season changed */
@@ -818,7 +857,7 @@
       return check('show.' + k, t('s.' + k) + (what ? (lang === 'zh' ? '：' : ': ') + what.charAt(0).toLowerCase() + what.slice(1) : ''), s.show[k]);
     }).join('');
     shell('fechas', backTo('fechas', t('s.h')) + head(isNew ? t('s.new') : L(s.name)) + '<form data-form="season" data-id="' + esc(s.id) + '" data-new="' + (isNew ? 1 : 0) + '" novalidate><div class="panel">' +
-      part(t('s.when'), '', check('on', t('s.toggle', { n: L(s.name) || t('s.new').toLowerCase() }), s.on) + '<div id="s-dates" class="set-b">' + dateFields(s) + '</div>') +
+      part(t('s.when'), '', check('on', t('s.alone'), s.on) + '<div id="s-dates" class="set-b">' + dateFields(s) + '</div>') +
       (s.custom ? part(t('s.name'), '', lang3('name', t('s.name'), s.name, false, 60)) : '') +
       part(t('s.look'), '', (s.custom ? '<div class="two is-soft">' + field(t('s.fall'), select('fall', opts('fall', SEAS.falls), s.fall)) + field(t('s.look.of'), select('look', [['', t('s.look.none')]].concat(SEAS.list({}).map(function (d) { return [d.id, L(d.name)]; })), s.look || '')) + field(t('s.garland'), select('garland', opts('garland', Object.keys(SEAS.garlands)), s.garland)) + '</div>' +
         seg('bar', t('s.bar'), SEAS.bars.map(function (b, i) { return [b, '', ' class="dot" data-bar="' + b + '" title="' + T('color', { n: i + 1 }) + '"']; }), s.bar) : '') + '<div>' + look + '</div>' +
@@ -1113,16 +1152,15 @@
       var did = f.getAttribute('data-id'), dn = L(dish(did).n), w = act === 'd-del' ? 'd.del' : 'd.reset';
       return void ask(t(w + '.h', { n: dn }), t(w + '.p'), t(w), { bad: act === 'd-del' }).then(function (y) { if (y) deleteDish(did).then(function () { dirty = false; go('platos'); toast(t('saved')); }, oops); });
     }
-    if (act === 's-on') {
-      var s = seasonOf(id), v = copy(storedSeason(s)); v.on = !s.on; el.disabled = true;
-      return void saveSetting('seasons', withSeason(s, v)).then(function () { route(); toast(t('saved')); }, function (er) { el.disabled = false; oops(er); });
-    }
-    if (act === 's-all') { /* every theme at once: each one still shows only on its own days */
-      var turn = !!el.getAttribute('data-on'), set = copy(settings.seasons); set.items = set.items || {};
-      seasonList().forEach(function (x) { if (x.custom) return; set.items[x.id] = set.items[x.id] || {}; set.items[x.id].on = turn; });
-      (set.custom || []).forEach(function (x) { x.on = turn; });
-      el.disabled = true;
-      return void saveSetting('seasons', set).then(function () { route(); toast(t('saved')); }, function (er) { el.disabled = false; oops(er); });
+    if (act === 's-on') return void wearSeason(id);
+    if (act === 's-all') { /* the calendar: every theme by itself on its own days, or none */
+      var turn = !!el.getAttribute('data-on');
+      return void setSeasons(function (set) {
+        set.items = set.items || {};
+        SEAS.defs.forEach(function (x) { set.items[x.id] = set.items[x.id] || {}; set.items[x.id].on = turn; });
+        (set.custom || []).forEach(function (x) { x.on = turn; });
+        return set;
+      }, function () { return t(turn ? 's.done.auto' : 's.done.manual'); });
     }
     if (act === 's-peek') return peek(f);
     if (act === 's-del') {

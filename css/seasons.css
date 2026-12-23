@@ -91,6 +91,7 @@
 .saludo button:hover { background: #E4D3A6; }
 .saludo.is-gone { opacity: 0; transform: translateY(16px); transition: opacity .35s ease, transform .35s ease; }
 .has-cart .saludo { bottom: calc(92px + env(safe-area-inset-bottom)); }
+@media (max-width: 720px) { .has-dock .saludo { bottom: calc(80px + env(safe-area-inset-bottom)); } }
 @keyframes saludo-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 
 .calm .season-garland i, .calm .saludo, .calm .season-ring, .calm .season-hang { animation: none; }

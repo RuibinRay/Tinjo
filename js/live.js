@@ -57,6 +57,23 @@
     }).then(function (d) { window.TINJO_LIVE.stale = false; return d; }, function () { window.TINJO_LIVE.stale = true; return data; });
   }
 
+  /* a change saved in admin.html reaches the pages already open: at once in this browser, within a minute everywhere else */
+  var chan = null, shownDay = '';
+  try { chan = new BroadcastChannel('tinjo-live'); chan.onmessage = function () { refresh(); }; } catch (e) {}
+  function ping() { if (chan) try { chan.postMessage(1); } catch (e) {} }
+  function look() {
+    if (document.hidden) return;
+    var day = today();
+    if (shownDay && day !== shownDay) publish(); /* past midnight: another day, perhaps another theme */
+    shownDay = day;
+    if (demo || !window.fetch) return;
+    get('settings?select=key,value').then(function (rows) {
+      var next = {};
+      rows.forEach(function (s) { next[s.key] = s.value; });
+      if (JSON.stringify(next) !== JSON.stringify(data.settings)) refresh();
+    }, function () {});
+  }
+
   /* ---------- dates, always in Costa Rica (UTC-6, no daylight saving) ---------- */
   function today() {
     var f = param('fecha');
@@ -140,7 +157,7 @@
     api: API, key: KEY, demo: demo, demoStore: DEMO,
     get data() { return data; },
     on: function (cb) { listeners.push(cb); },
-    refresh: refresh, today: today, addDays: addDays, within: within,
+    refresh: refresh, ping: ping, today: today, addDays: addDays, within: within,
     specialDay: specialDay, hoursFor: hoursFor, mergeMenu: mergeMenu, safeImg: safeImg
   };
 
@@ -220,6 +237,8 @@
   /* a page left open on a table's phone catches up when it is looked at again */
   var last = Date.now();
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && Date.now() - last > 60e3) { last = Date.now(); refresh(); }
+    if (!document.hidden && Date.now() - last > 5e3) { last = Date.now(); refresh(); }
   });
+  shownDay = today();
+  if (!document.body.hasAttribute('data-no-season')) setInterval(look, 45e3);
 })();

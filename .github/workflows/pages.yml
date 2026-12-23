@@ -22,6 +22,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # Every update gets its own version number (?v=…), so no browser mixes an old style or script with a new page
+      - run: sed -i -E "s/\?v=[0-9a-z]+\"/?v=${GITHUB_SHA::8}\"/g" *.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

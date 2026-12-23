@@ -206,8 +206,16 @@
     if (s.days ? iso === r.day : (s.main || [s.to]).indexOf(iso.slice(5)) > -1) return 200 + s.rank;
     return s.core && Math.abs(span(r.day, iso)) <= s.core ? 95 : s.rank;
   }
+  /* a theme switched on by hand in admin.html goes first, whatever the date: settings.pick = { id, from, until }.
+     Without one, the calendar decides among the themes that are allowed to come out by themselves. */
+  function picked(settings, iso) {
+    var p = (settings || {}).pick;
+    if (!p || !p.id || (p.from && iso < p.from) || (p.until && iso > p.until)) return null;
+    return list(settings).filter(function (s) { return s.id === p.id; })[0] || null;
+  }
   function active(settings, iso) {
-    var best = null, top = -1;
+    var best = picked(settings, iso), top = -1;
+    if (best) return best;
     list(settings).forEach(function (s) {
       if (!s.on) return;
       var r = range(s, iso);
@@ -218,7 +226,7 @@
     return best;
   }
   function pic(s, kind) { return s.look ? 'assets/seasons/' + s.look + '-' + kind + '.webp' : ''; }
-  window.TINJO_SEASONS = { defs: DEFS, falls: FALLS, bars: BARS, switches: SWITCHES, garlands: GARLAND, pic: pic, list: list, range: range, active: active, uri: uri };
+  window.TINJO_SEASONS = { defs: DEFS, falls: FALLS, bars: BARS, switches: SWITCHES, garlands: GARLAND, pic: pic, list: list, range: range, active: active, picked: picked, uri: uri };
 
   /* ---------- on the page ---------- */
   if (document.body.hasAttribute('data-no-season')) return;

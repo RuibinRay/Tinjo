@@ -206,6 +206,7 @@
     var get = function (k, dflt) { return d && k in d ? d[k] : b && b[k] !== undefined ? b[k] : dflt; };
     x.n = get('n', { es: '' }); x.d = get('d', null); x.c = get('c', BASE.cats[0].id); x.v = get('v', [{ p: null }]); x.img = get('img', ''); x.t = get('t', []) || [];
     x.m = d && typeof d.m === 'string' ? d.m : MARKS[id] || '';
+    x.pf = d && (d.pf === 0 || d.pf === 1) ? d.pf : '';
     if (!CATS[x.c]) x.c = b ? b.c : BASE.cats[0].id;
     x.badge = r ? r.badge : null; x.hidden = !!(r && r.hidden);
     x.avail = !r ? 'on' : r.hidden ? 'hidden' : r.sold_out ? 'long' : r.sold_out_until && r.sold_out_until >= LIVE.today() ? 'today' : 'on';
@@ -269,7 +270,7 @@
       }).join('') + '<p class="hint is-warn" data-miss hidden></p></div>';
   }
   function seg(name, label, opts, value) {
-    return '<fieldset class="seg"><legend' + (name === 'avail' || name === 'kind' ? ' class="vh"' : '') + '>' + esc(label) + '</legend>' + opts.map(function (o) {
+    return '<fieldset class="seg"><legend' + (/^(avail|kind|k-lang|k-q)$/.test(name) ? ' class="vh"' : '') + '>' + esc(label) + '</legend>' + opts.map(function (o) {
       return '<label><input type="radio" name="' + name + '" value="' + esc(o[0]) + '"' + (String(o[0]) === String(value) ? ' checked' : '') + '><span' + (o[2] || '') + '>' + esc(o[1]) + '</span></label>';
     }).join('') + '</fieldset>';
   }
@@ -310,9 +311,10 @@
   /* ---------- the shell ---------- */
   var ICON = {
     platos: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>', fechas: '<rect x="4" y="5.500" width="16" height="14" rx="2"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>',
+    carta: '<path d="M6 3.500h8.500L18.500 7.500V20.500H6z"/><path d="M14 3.500V8h4.500M12 11v6M9.500 14.600 12 17l2.500-2.400"/>',
     avisos: '<path d="M4 10v4h3l8 4V6l-8 4zM18.500 9.500v5"/>', novedades: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9.500h8M8 13h8M8 16h4"/>', equipo: '<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M16 6.500a3 3 0 0 1 0 5.500M17.500 14.300c1.900.7 3 2.300 3 4.700"/>'
   };
-  var VIEWS = ['platos', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
+  var VIEWS = ['platos', 'carta', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
   function langs() { return '<div class="langs" role="group" aria-label="Idioma / Language / 语言">' + [['es', 'ES'], ['en', 'EN'], ['zh', '中文']].map(function (l) { return '<button type="button" data-lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>'; }
   function shell(view, html) {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang === 'en' ? 'en' : 'es-CR';
@@ -392,7 +394,7 @@
     return t('d.sum', { n: n, o: o, h: h });
   }
   function viewDishes() {
-    shell('platos', '<div class="head"><div><h1>' + T('d.h') + '</h1><p id="d-sum">' + esc(dishSum()) + '</p></div><a class="btn is-main" href="#platos/nuevo">' + T('d.add') + '</a></div>' +
+    shell('platos', '<div class="head"><div><h1>' + T('d.h') + '</h1><p id="d-sum">' + esc(dishSum()) + '</p></div><div class="acts"><a class="btn" href="#carta">' + T('k.btn') + (cartaNews() ? pill(t('k.changed'), 'warn') : '') + '</a><a class="btn is-main" href="#platos/nuevo">' + T('d.add') + '</a></div></div>' +
       '<div class="tools">' + field(t('d.search'), '<input type="search" id="d-q" value="' + esc(flt.q) + '" autocomplete="off">') + field(t('d.cat'), select('cat', catOptions(t('d.all')), flt.c, 'id="d-c"')) + '</div>' +
       '<div class="tabs" role="group" aria-label="' + T('d.show') + '">' + ['all', 'out', 'hidden', 'changed'].map(function (s) { return '<button type="button" data-act="d-f" data-s="' + s + '" aria-pressed="' + (flt.s === s) + '">' + T('d.f.' + s) + '</button>'; }).join('') + '</div>' +
       '<div class="panel" id="d-list">' + dishRows() + '</div>');
@@ -428,7 +430,7 @@
     var many = x.v.length > 1 || !!x.v[0].l;
     shell('platos', backTo('platos', t('d.h')) + head(isNew ? t('d.new') : L(x.n)) + '<form data-form="dish" data-id="' + esc(isNew ? '' : id) + '" novalidate><div class="panel">' +
       part(t('d.avail'), '', seg('avail', t('d.avail'), ['on', 'today', 'long', 'hidden'].map(function (a) { return [a, t('d.a.' + a)]; }), x.avail)) +
-      part(t('d.photo'), '', photoHTML(x.img, 'd.photo.p')) +
+      part(t('d.photo'), '', photoHTML(x.img, 'd.photo.p') + '<div>' + seg('pf', t('d.pf'), [['', t('d.pf.auto')], [1, t('d.pf.1')], [0, t('d.pf.0')]], x.pf === undefined ? '' : x.pf) + '<p class="hint">' + T('d.pf.p') + '</p></div>') +
       part(t('d.name'), '', lang3('n', t('d.name'), x.n) + lang3('d', t('d.desc'), x.d, true)) +
       part(t('d.price'), t(x.combo ? 'd.combo' : 'd.price.p'), '<div class="prices" id="prices">' + (x.combo ? priceRow({ p: x.v[0].p }, 0, false) : x.v.map(function (v, i) { return priceRow(v, i, many); }).join('')) + '</div>' +
         (x.combo ? '' : '<div><button type="button" class="btn" data-act="opt-add">' + T('d.opt.add') + '</button></div>')) +
@@ -459,8 +461,9 @@
     var tags = ((was && was.t) || []).filter(function (k) { return k !== 'gf'; }); if (gf === 'gf') tags.unshift('gf');
     busy(f, upload('dish', id).then(function (src) {
       var img = src === null ? (was ? was.img || '' : '') : src;
-      var data = { c: c, n: tidy3(n), d: tidy3(d), v: v, img: img, t: tags, m: m }, b = byId[id] && byId[id].it;
-      if (b) { /* the same as the original: keep no copy, so the original's own corrections still arrive */
+      var data = { c: c, n: tidy3(n), d: tidy3(d), v: v, img: img, t: tags, m: m }, b = byId[id] && byId[id].it, pf = f.elements.pf.value;
+      if (pf !== '') data.pf = +pf;
+      if (b && pf === '') { /* the same as the original: keep no copy, so the original's own corrections still arrive */
         var key = function (z) { return z.trim().split(/\s+/).sort().join(' '); };
         var orig = { c: b.c, n: tidy3(b.n), d: tidy3(b.d), v: b.v.map(function (y) { return { l: tidy3(y.l), p: y.p }; }), img: b.img || '', t: b.t || [], m: key(MARKS[id] || '') };
         if (same(orig, { c: c, n: data.n, d: data.d, v: v.map(function (y) { return { l: tidy3(y.l), p: y.p }; }), img: img, t: tags, m: key(m) })) data = null;
@@ -489,6 +492,59 @@
     var b = $('.bar-save [type="submit"]', f) || $('[type="submit"]', f);
     b.disabled = true; b.textContent = t('saving');
     return job.then(function () { dirty = false; if (next != null) go(next); toast(t('saved')); }, function (e) { b.disabled = false; b.textContent = t('save'); oops(e); });
+  }
+
+  /* ---------- the printed carta: carta-impresa.html does the work, in a frame ---------- */
+  var KPDF = demo ? 'tinjo-pdf-demo' : 'tinjo-pdf', pdf = { lang: '', q: 'print', last: null, busy: false };
+  function cartaNow() { /* what the carta would print: name and prices of every dish */
+    var o = {};
+    allDishes().forEach(function (x) { if (!x.hidden && x.avail !== 'long') o[x.id] = [x.n.es, x.v.map(function (v) { return v.p == null ? '' : v.p; }).join('/'), [x.c, x.d && x.d.es, x.img && x.img.slice(-40), x.pf, x.badge || '', x.v.map(function (v) { return v.l && v.l.es; }).join('/')].join('|')]; });
+    return o;
+  }
+  function cartaWas() { try { return JSON.parse(localStorage.getItem(KPDF) || 'null'); } catch (e) { return null; } }
+  function cartaNews() { /* what changed since the last PDF made on this device */
+    var was = cartaWas(), now = cartaNow(), r = { added: [], gone: [], price: [], text: [] }; if (!was || !was.sig) return null;
+    Object.keys(now).forEach(function (k) {
+      var a = was.sig[k], b = now[k], n = L(dish(k).n);
+      if (!a) r.added.push(n); else if (a[1] !== b[1]) r.price.push(n); else if (a[0] !== b[0] || a[2] !== b[2]) r.text.push(n);
+    });
+    Object.keys(was.sig).forEach(function (k) { if (!now[k]) r.gone.push(was.sig[k][0]); });
+    return r.added.length + r.gone.length + r.price.length + r.text.length ? r : null;
+  }
+  function names(list) { return list.slice(0, 12).join(', ') + (list.length > 12 ? ' ' + t('k.more', { n: list.length - 12 }) : ''); }
+  function cartaNotes() {
+    var was = cartaWas(), r = cartaNews(), out = [], long = allDishes().filter(function (x) { return x.avail === 'long'; }), raw = pdf.lang === 'es' ? [] : allDishes().filter(function (x) { return !x.hidden && x.avail !== 'long' && !x.n[pdf.lang]; });
+    var line = function (k, list) { if (list.length) out.push('<li><b>' + T(k) + '</b> ' + esc(names(list)) + '</li>'); };
+    if (r) { line('k.added', r.added); line('k.gone', r.gone); line('k.price', r.price); line('k.text', r.text); }
+    var h = '<p>' + (was ? T(r ? 'k.since' : 'k.same', { d: dateText(was.at) }) : T('k.first')) + '</p>' + (out.length ? '<ul class="plain">' + out.join('') + '</ul>' : '');
+    out = []; line('k.long', long.map(function (x) { return L(x.n); })); line('k.raw', raw.map(function (x) { return x.n.es; }));
+    return h + (out.length ? '<ul class="plain">' + out.join('') + '</ul>' : '');
+  }
+  function viewCarta() {
+    pdf.lang = pdf.lang || lang; pdf.last = null; pdf.busy = false;
+    shell('carta', head(t('k.h'), t('k.p')) + '<div class="panel">' +
+      part(t('k.lang'), '', seg('k-lang', t('k.lang'), LANGS.map(function (l) { return [l, t(l)]; }), pdf.lang)) +
+      part(t('k.q'), t('k.q.p'), seg('k-q', t('k.q'), [['print', t('k.q.print')], ['phone', t('k.q.phone')]], pdf.q)) +
+      part(t('k.changes'), '', '<div id="k-notes">' + cartaNotes() + '</div>') +
+      '<div class="carta-go"><button type="button" class="btn is-main" data-act="k-make">' + T('k.make') + '</button><p id="k-say" role="status"></p><div class="acts" id="k-done" hidden><button type="button" class="btn" data-act="k-save">' + T('k.save') + '</button><button type="button" class="btn" data-act="k-share" hidden>' + T('k.share') + '</button></div></div></div>' +
+      '<section class="panel"><div class="panel-h"><div><h2>' + T('k.look') + '</h2><p>' + T('k.look.p') + '</p></div></div><iframe class="carta-view" id="k-frame" title="' + T('k.look') + '" src="carta-impresa.html?embed=1&lang=' + pdf.lang + (demo ? '&demo=1' : '') + '"></iframe></section>');
+  }
+  function cartaPage() { /* the frame, once it is ready */
+    var w = $('#k-frame').contentWindow, n = 0;
+    return new Promise(function (ok, no) { (function look() { if (w.TINJO_CARTA) return w.TINJO_CARTA.ready.then(function () { ok(w.TINJO_CARTA); }, no); if (n++ > 100) return no(fail('load')); setTimeout(look, 150); })(); });
+  }
+  function keepPdf(r) { var a = document.createElement('a'), u = URL.createObjectURL(r.blob); a.href = u; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60e3); }
+  function makeCarta(b) {
+    if (pdf.busy) return;
+    var say = function (s) { var e = $('#k-say'); if (e) e.textContent = s; }, sig = cartaNow(), page;
+    pdf.busy = true; b.disabled = true; $('#k-done').hidden = true; say(t('k.wait'));
+    cartaPage().then(function (p) { page = p; return p.setLang(pdf.lang); }).then(function () {
+      return page.make({ quality: pdf.q, onStep: function (i, n) { say(t('k.step', { i: Math.min(i + 1, n), n: n })); } });
+    }).then(function (r) {
+      pdf.last = r; keepPdf(r); say(page.say(r));
+      try { localStorage.setItem(KPDF, JSON.stringify({ at: LIVE.today(), sig: sig })); } catch (e) {}
+      if ($('#k-notes')) { $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = false; $('[data-act="k-share"]').hidden = !page.shareable(r); }
+    }, function () { say(t('k.bad')); }).then(function () { pdf.busy = false; b.disabled = false; });
   }
 
   /* ---------- special seasons ---------- */
@@ -723,6 +779,7 @@
     var h = location.hash.slice(1) || 'platos', p = h.split('/'), v = VIEWS.indexOf(p[0]) > -1 ? p[0] : 'platos', id = p[1] ? decodeURIComponent(p[1]) : '', same = here === h;
     here = h;
     if (v === 'platos') id ? viewDish(id) : viewDishes();
+    else if (v === 'carta') viewCarta();
     else if (v === 'fechas') id ? viewSeason(id) : viewSeasons();
     else if (v === 'avisos') id ? viewNotice(id) : viewNotices();
     else if (v === 'novedades') id ? viewPost(id) : viewPosts();
@@ -766,6 +823,8 @@
         el.value = '';
       }, function () { err.textContent = t('d.photo.bad'); err.hidden = false; el.value = ''; });
     }
+    if (el.name === 'k-q') { pdf.q = el.value; return; }
+    if (el.name === 'k-lang') { pdf.lang = el.value; $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = true; return void cartaPage().then(function (p) { return p.setLang(pdf.lang); }, function () {}); }
     if (el.name === 'kind') $('#n-hours').hidden = el.value !== 'hours';
     if (el.name === 'c' && el.form.getAttribute('data-form') === 'dish') {
       var id = el.form.getAttribute('data-id'), o = afterOptions(id, el.value);
@@ -807,6 +866,9 @@
       var i = $('[name="pass"]'), vis = i.type === 'password';
       i.type = vis ? 'text' : 'password'; el.setAttribute('aria-pressed', vis); el.textContent = t(vis ? 'pass.hide' : 'pass.show'); return;
     }
+    if (act === 'k-make') return makeCarta(el);
+    if (act === 'k-save') return keepPdf(pdf.last);
+    if (act === 'k-share') return void cartaPage().then(function (p) { p.share(pdf.last); });
     if (act === 'signout') return leave(function () { token().then(function (tk) { return auth('logout?scope=local', null, 'POST', tk); }).catch(function () {}).then(function () { forget(); history.replaceState(null, '', location.pathname); here = ''; gate('in'); }); });
     if (act === 'mypass') return gate('new');
     if (act === 'retry') return start();

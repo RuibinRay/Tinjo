@@ -54,7 +54,7 @@
       try { localStorage.setItem(CACHE, JSON.stringify(next)); } catch (e) {}
       if (!same) publish();
       return data;
-    }).catch(function () { return data; });
+    }).then(function (d) { window.TINJO_LIVE.stale = false; return d; }, function () { window.TINJO_LIVE.stale = true; return data; });
   }
 
   /* ---------- dates, always in Costa Rica (UTC-6, no daylight saving) ---------- */
@@ -113,6 +113,7 @@
         if ('img' in d) { if (safeImg(d.img)) x.img = safeImg(d.img); else delete x.img; if (d.img !== it.img) delete x.ai; }
         if (Array.isArray(d.t)) { if (d.t.length) x.t = d.t.filter(function (t) { return /^(gf|vegan|na|decaf)$/.test(t); }); else delete x.t; }
         if (typeof d.m === 'string') outMarks[x.id] = d.m;
+        if (d.pf === 0 || d.pf === 1) x.pf = d.pf; /* the photograph in the printed carta: never, always */
       }
       if (r && r.badge) x.badge = r.badge; else delete x.badge;
       x.out = !!(r && (r.sold_out || (r.sold_out_until && r.sold_out_until >= day)));

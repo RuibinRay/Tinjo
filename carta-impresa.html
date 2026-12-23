@@ -3,35 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Carta para imprimir · Tin Jo</title>
+  <title>Carta · Tin Jo</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#2B2018">
   <link rel="icon" href="assets/img/favicon.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@700&family=Instrument+Sans:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/carta-impresa.css">
 </head>
-<body data-no-notice>
+<body data-no-notice data-no-season>
   <header class="tools">
     <a class="tools-back" href="menu.html" id="back">Tin Jo · la carta</a>
-    <div class="tools-lang" role="group" aria-label="Idioma">
+    <div class="tools-lang" role="group" aria-label="Idioma / Language / 语言">
       <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
       <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
       <button type="button" data-lang="zh" aria-pressed="false" lang="zh-Hans">中文</button>
     </div>
-    <button type="button" class="tools-print" id="print">Imprimir o guardar como PDF</button>
-    <p class="tools-hint" id="hint">Tamaño carta, sin márgenes y con «gráficos de fondo» activados.</p>
+    <label class="tools-q"><span id="q-l">Calidad</span> <select id="q"><option value="print">Para imprimir</option><option value="phone">Liviano, para WhatsApp</option></select></label>
+    <button type="button" class="tools-main" id="make">Crear PDF</button>
+    <p class="tools-hint" id="hint" role="status"></p>
+    <span class="tools-more" id="more" hidden><button type="button" id="again">Guardar otra vez</button><button type="button" id="share" hidden>Compartir</button></span>
   </header>
 
   <main class="sheets" id="hojas">
-    <noscript><p class="tools-hint">Esta página necesita JavaScript para armar las hojas.</p></noscript>
+    <noscript><p class="tools-hint">Esta página necesita JavaScript para armar la carta.</p></noscript>
   </main>
+  <div class="panel" id="measure" aria-hidden="true"></div>
 
   <script src="js/menu-i18n.js"></script>
   <script src="js/menu-data.js"></script>
+  <script src="js/menu-marks.js"></script>
   <script src="js/live.js"></script>
   <script src="js/carta-impresa-data.js"></script>
+  <script src="js/carta-pdf.js"></script>
   <script src="js/carta-impresa.js"></script>
 </body>
 </html>

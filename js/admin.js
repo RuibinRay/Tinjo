@@ -5,7 +5,7 @@
   'use strict';
   if (window.top !== window.self) return; // never inside another page
 
-  var LIVE = window.TINJO_LIVE, BASE = window.TINJO_MENU, MARKS = window.TINJO_MENU_MARKS || {}, SEAS = window.TINJO_SEASONS;
+  var LIVE = window.TINJO_LIVE, BASE = window.TINJO_MENU, MARKS = window.TINJO_MENU_MARKS || {}, SEAS = window.TINJO_SEASONS, SOC = window.TINJO_SOCIAL;
   var TX = window.TINJO_ADMIN_I18N, MI = window.TINJO_MENU_I18N;
   var API = LIVE.api, KEY = LIVE.key, SESSION = 'tinjo-admin-session-v1', DRAFT = 'tinjo-season-draft';
   var LANGS = ['es', 'en', 'zh'], PLACES = ['jp', 'cn', 'th', 'in', 'kr', 'vn', 'ph', 'id', 'cr'];
@@ -88,10 +88,10 @@
   }
 
   /* ---------- where things are kept: the database, or this browser in trial mode ---------- */
-  var rows = {}, settings = { seasons: null, notices: null }, stamps = {}, posts = [], team = [];
+  var rows = {}, settings = { seasons: null, notices: null }, stamps = {}, posts = [], team = [], plan = {};
   function demoRead() { return readJSON(localStorage, LIVE.demoStore) || { dishes: [], settings: {}, posts: null }; }
   function demoWrite() {
-    var d = { dishes: Object.keys(rows).map(function (k) { return rows[k]; }), settings: { seasons: settings.seasons || {}, notices: settings.notices || {} }, posts: posts };
+    var d = { dishes: Object.keys(rows).map(function (k) { return rows[k]; }), settings: { seasons: settings.seasons || {}, notices: settings.notices || {} }, posts: posts, plan: plan };
     try { localStorage.setItem(LIVE.demoStore, JSON.stringify(d)); return Promise.resolve(); } catch (e) { return Promise.reject(fail('full')); }
   }
   function load() {
@@ -100,20 +100,22 @@
       return start.then(function (p) {
         rows = {}; (d.dishes || []).forEach(function (r) { rows[r.id] = r; });
         settings = { seasons: d.settings.seasons || {}, notices: d.settings.notices || {} };
-        posts = Array.isArray(p) ? p : []; team = []; me = { role: 'owner', email: '' };
+        posts = Array.isArray(p) ? p : []; plan = d.plan || {}; team = []; me = { role: 'owner', email: '' };
       });
     }
     return Promise.all([
       rest('/rest/v1/admins?select=email,role,name,added_at&order=added_at'),
       rest('/rest/v1/dishes?select=id,data,hidden,sold_out,sold_out_until,badge,sort'),
       rest('/rest/v1/settings?select=key,value,updated_at'),
-      rest('/rest/v1/posts?select=id,day,title,body,img,published&order=day.desc')
+      rest('/rest/v1/posts?select=id,day,title,body,img,published&order=day.desc'),
+      rest('/rest/v1/social_plan?select=id,day,body,lang,done&order=day').catch(function (e) { if (e.kind === 'auth' || e.kind === 'net') throw e; return []; })
     ]).then(function (r) {
       team = r[0]; me = team.filter(function (a) { return a.email === session.email; })[0] || null;
       rows = {}; r[1].forEach(function (x) { rows[x.id] = x; });
       settings = { seasons: {}, notices: {} }; stamps = {};
       r[2].forEach(function (s) { settings[s.key] = s.value; stamps[s.key] = s.updated_at; });
       posts = r[3];
+      plan = {}; r[4].forEach(function (x) { plan[x.id] = x; });
     });
   }
   var UP = 'resolution=merge-duplicates,return=minimal';
@@ -151,6 +153,15 @@
     var done = function () { posts = posts.filter(function (x) { return x.id !== id; }); };
     if (demo) { done(); return demoWrite(); }
     return rest('/rest/v1/posts?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }).then(done);
+  }
+  function savePlan(x) {
+    var done = function () { plan[x.id] = x; };
+    if (demo) { done(); return demoWrite(); }
+    return rest('/rest/v1/social_plan?on_conflict=id', { method: 'POST', body: x, prefer: UP }).then(done);
+  }
+  function deletePlan(id) {
+    if (demo) { delete plan[id]; return demoWrite(); }
+    return rest('/rest/v1/social_plan?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }).then(function () { delete plan[id]; });
   }
   function teamCall(action, body) {
     body.action = action;
@@ -270,7 +281,7 @@
       }).join('') + '<p class="hint is-warn" data-miss hidden></p></div>';
   }
   function seg(name, label, opts, value) {
-    return '<fieldset class="seg"><legend' + (/^(avail|kind|k-lang|k-q)$/.test(name) ? ' class="vh"' : '') + '>' + esc(label) + '</legend>' + opts.map(function (o) {
+    return '<fieldset class="seg"><legend' + (/^(avail|kind|k-lang|k-q|c-fmt|c-lang)$/.test(name) ? ' class="vh"' : '') + '>' + esc(label) + '</legend>' + opts.map(function (o) {
       return '<label><input type="radio" name="' + name + '" value="' + esc(o[0]) + '"' + (String(o[0]) === String(value) ? ' checked' : '') + '><span' + (o[2] || '') + '>' + esc(o[1]) + '</span></label>';
     }).join('') + '</fieldset>';
   }
@@ -280,7 +291,7 @@
   function check(name, label, on) { return '<label class="check"><input type="checkbox" name="' + name + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
   function part(h, p, body) { return '<section class="set"><div class="set-h"><h2>' + esc(h) + '</h2>' + (p ? '<p>' + esc(p) + '</p>' : '') + '</div><div class="set-b">' + body + '</div></section>'; }
   function pill(text, kind) { return '<span class="pill' + (kind ? ' is-' + kind : '') + '">' + esc(text) + '</span>'; }
-  function saveBar(extra) { return '<div class="bar-save"><button type="submit" class="btn is-main">' + T('save') + '</button>' + (extra || '') + '</div>'; }
+  function saveBar(extra, word) { return '<div class="bar-save"><button type="submit" class="btn is-main">' + (word ? esc(word) : T('save')) + '</button>' + (extra || '') + '</div>'; }
   function backTo(hash, label) { return '<a class="back" href="#' + hash + '"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>' + esc(label) + '</a>'; }
   function head(h, p, btn) { return '<div class="head"><div><h1>' + esc(h) + '</h1>' + (p ? '<p>' + esc(p) + '</p>' : '') + '</div>' + (btn || '') + '</div>'; }
   function sw(on, label, attrs) { return '<button type="button" class="switch" role="switch" aria-checked="' + !!on + '" aria-label="' + esc(label) + '" ' + attrs + '></button>'; }
@@ -310,18 +321,19 @@
 
   /* ---------- the shell ---------- */
   var ICON = {
-    platos: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>', fechas: '<rect x="4" y="5.500" width="16" height="14" rx="2"/><path d="M4 10h16M8.500 3v4M15.500 3v4"/>',
+    platos: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>', fechas: '<path d="M12 3.500l2.400 5.300 5.600.6-4.200 3.900 1.200 5.700-5-2.900-5 2.900 1.200-5.700L4 9.400l5.600-.6z"/>',
+    calendario: '<rect x="4" y="5.500" width="16" height="14" rx="2"/><path d="M4 10h16M8.500 3v4M15.500 3v4M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 16.500h.01M12 16.500h.01"/>',
     carta: '<path d="M6 3.500h8.500L18.500 7.500V20.500H6z"/><path d="M14 3.500V8h4.500M12 11v6M9.500 14.600 12 17l2.500-2.400"/>',
     avisos: '<path d="M4 10v4h3l8 4V6l-8 4zM18.500 9.500v5"/>', novedades: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9.500h8M8 13h8M8 16h4"/>', equipo: '<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M16 6.500a3 3 0 0 1 0 5.500M17.500 14.300c1.900.7 3 2.300 3 4.700"/>'
   };
-  var VIEWS = ['platos', 'carta', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
+  var VIEWS = ['platos', 'carta', 'calendario', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
   function langs() { return '<div class="langs" role="group" aria-label="Idioma / Language / 语言">' + [['es', 'ES'], ['en', 'EN'], ['zh', '中文']].map(function (l) { return '<button type="button" data-lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>'; }
   function shell(view, html) {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang === 'en' ? 'en' : 'es-CR';
     document.title = t('nav.' + view) + ' · ' + t('title');
     app.innerHTML = '<div class="shell"><header class="side"><a class="mark" href="#platos"><img src="assets/img/tinjo-sello.webp" width="554" height="760" alt=""><span>Tin Jo<small>' + T('brand') + '</small></span></a>' +
-      '<nav class="nav" aria-label="' + T('nav') + '">' + VIEWS.map(function (v) { return '<a href="#' + v + '"' + (v === view ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">' + ICON[v] + '</svg>' + T('nav.' + v) + '</a>'; }).join('') + '</nav>' +
-      '<div class="side-end">' + langs() + '<a class="text-btn" href="index.html" target="_blank" rel="noopener">' + T('site') + '</a>' + (demo ? '' : '<button type="button" class="text-btn" data-act="signout">' + T('signout') + '</button>') + '</div></header>' +
+      '<nav class="nav" aria-label="' + T('nav') + '">' + VIEWS.map(function (v) { return '<a href="#' + v + '"' + (v === view ? ' aria-current="page"' : '') + ' data-v="' + v + '"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">' + ICON[v] + '</svg>' + T('nav.' + v) + '</a>'; }).join('') + '</nav>' +
+      '<div class="side-end">' + langs() + '<a class="side-team" href="#equipo"' + (view === 'equipo' ? ' aria-current="page"' : '') + ' aria-label="' + T('nav.equipo') + '"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">' + ICON.equipo + '</svg></a><a class="text-btn" href="index.html" target="_blank" rel="noopener">' + T('site') + '</a>' + (demo ? '' : '<button type="button" class="text-btn" data-act="signout">' + T('signout') + '</button>') + '</div></header>' +
       '<main class="main" id="main" tabindex="-1">' + (demo ? '<div class="demo"><p>' + T('demo') + '</p><a href="index.html?demo=1" target="_blank" rel="noopener">' + T('demo.see') + '</a><a href="admin.html?demo=0">' + T('demo.leave') + '</a></div>' : '') + html + '</main></div>';
     missing();
     dirty = false; picked = null;
@@ -488,10 +500,10 @@
     }
     return [r];
   }
-  function busy(f, job, next) { /* one save at a time, and the form stays as it was if it fails */
+  function busy(f, job, next, said) { /* one save at a time, and the form stays as it was if it fails */
     var b = $('.bar-save [type="submit"]', f) || $('[type="submit"]', f);
-    b.disabled = true; b.textContent = t('saving');
-    return job.then(function () { dirty = false; if (next != null) go(next); toast(t('saved')); }, function (e) { b.disabled = false; b.textContent = t('save'); oops(e); });
+    var word = b.textContent; b.disabled = true; b.textContent = t('saving');
+    return job.then(function () { dirty = false; if (next != null) go(next); toast(said || t('saved')); }, function (e) { b.disabled = false; b.textContent = word; oops(e); });
   }
 
   /* ---------- the printed carta: carta-impresa.html does the work, in a frame ---------- */
@@ -545,6 +557,207 @@
       try { localStorage.setItem(KPDF, JSON.stringify({ at: LIVE.today(), sig: sig })); } catch (e) {}
       if ($('#k-notes')) { $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = false; $('[data-act="k-share"]').hidden = !page.shareable(r); }
     }, function () { say(t('k.bad')); }).then(function () { pdf.busy = false; b.disabled = false; });
+  }
+
+  /* ---------- the calendar and the post advisor ---------- */
+  var cal = { m: '', sel: '', land: '', all: false, lang: 'es' }, idea = null, years = {}, yearsOf = null;
+  var LANDS = ['cr', 'cn', 'jp', 'in', 'th', 'kr', 'vn', 'id', 'world', 'own'];
+  function calYear(y) { /* worked out once, until the dates change */
+    var k = JSON.stringify(settings.seasons || {});
+    if (yearsOf !== k) { years = {}; yearsOf = k; }
+    return years[y] || (years[y] = SOC.year(y, settings.seasons || {}));
+  }
+  function calDish(id) { var x = dish(id); return x && !x.hidden && x.avail !== 'long' ? x : null; }
+  function calDates(from, to) {
+    var out = [], y;
+    for (y = +from.slice(0, 4) - 1; y <= +to.slice(0, 4) + 1; y++) out = out.concat(calYear(y));
+    return out.filter(function (o) { return cal.land === '' || (cal.land === 'big' ? o.big : o.land === cal.land); });
+  }
+  function calKey(s) { var r = SEAS.range(s, LIVE.today()), y = r && +(r.day || r.from).slice(0, 4), o = r && calYear(y).filter(function (x) { return x.id === s.id; })[0]; return o ? o.key : ''; }
+  function planId(o, i) { return o.key + '-' + i.id; }
+  function planParts(id) { /* holi-2027-dish1 → the date and the idea */
+    var m = /^(.+-\d{4}(?:-\d)?)-([a-z]+\d*)$/.exec(id), o = m && SOC.find(m[1], settings.seasons || {}), i = null;
+    if (o) SOC.slots(o, calDish).forEach(function (s) { s.ideas.forEach(function (x) { if (x.id === m[2]) i = x; }); });
+    return { o: o, i: i };
+  }
+  function calClosed(iso) { return notices().days.filter(function (d) { return iso >= d.from && iso <= (d.to || d.from); })[0] || null; }
+  function calMap(from, to) { /* day → what there is on it */
+    var days = {}, put = function (iso, k, v) { if (iso < from || iso > to) return; (days[iso] = days[iso] || { dates: [], posts: [], plan: [] })[k].push(v); };
+    calDates(from, to).forEach(function (o) {
+      put(o.day, 'dates', o);
+      if (o.end !== o.day && (o.id === 'navidad' || o.id === 'anonuevo' || o.id === 'songkran')) for (var d = LIVE.addDays(o.day, 1); d <= o.end; d = LIVE.addDays(d, 1)) put(d, 'dates', o);
+      if (LIVE.addDays(o.day, -30) > to || LIVE.addDays(o.end, 5) < from) return;
+      SOC.slots(o, calDish).forEach(function (s) { put(s.day, 'posts', { o: o, s: s }); });
+    });
+    Object.keys(plan).forEach(function (id) { put(plan[id].day, 'plan', plan[id]); });
+    return days;
+  }
+  function shortName(o) { return L(o.name).split(/[,，(（]/)[0]; }
+  function kindName(i) { return t('q.k.' + i.kind); }
+  function swatch(o) { return '<span class="season-sw" data-bar="' + esc(o.wall) + '">' + (o.look ? '<img alt="" loading="lazy" src="' + SEAS.pic(o, 'top') + '">' : '<b>' + +o.day.slice(8) + '</b>') + '</span>'; }
+  function paint() { $$('[data-bar]').forEach(function (e) { e.style.backgroundColor = e.getAttribute('data-bar'); }); }
+  function gap(day, main) { /* «7 días antes» */
+    var n = Math.round((Date.parse(main) - Date.parse(day)) / 864e5);
+    return n === 0 ? t('q.same') : n === 1 ? t('q.eve') : n > 0 ? t('q.before', { n: n }) : t('q.after');
+  }
+  function weekday(iso) { return tico(new Date(iso + 'T12:00:00Z').toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })).replace(/^(\S+), /, lang === 'es' ? '$1 ' : '$1, '); }
+  function up(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function monthTitle(m) { return lang === 'zh' ? m.slice(0, 4) + '年' + +m.slice(5) + '月' : up(monthName(+m.slice(5))) + ' ' + m.slice(0, 4); }
+  function moveMonth(m, n) { var d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+
+  function ideaRow(o, i, more) {
+    var p = plan[planId(o, i)], x = i.dish && calDish(i.dish), src = ideaSrc(o, i, x);
+    return '<li><a class="row-go" href="#calendario/' + esc(o.key) + '/' + esc(i.id) + '">' + (src ? '<img class="thumb" src="' + esc(src) + '" width="44" height="44" alt="" loading="lazy">' : '<span class="thumb is-none"><img src="assets/img/tinjo-sello.webp" alt=""></span>') +
+      '<span class="row-t"><b>' + esc(more ? shortName(o) + ': ' + kindName(i).charAt(0).toLowerCase() + kindName(i).slice(1) : kindName(i)) + (i.kind === 'dish' && x ? ': ' + esc(L(x.n)) : '') + '</b><small>' + T(i.kind === 'reel' ? 'q.reel' : 'q.' + i.fmt) + ' · ' + T('q.at', { h: hour(i.time) }) + ' ' + (p ? pill(t(p.done ? 'q.done' : 'q.planned'), 'ok') : i.best ? pill(t('q.best'), 'warn') : '') + '</small></span></a></li>';
+  }
+  function hour(h) { return lang === 'zh' ? h : ((+h.slice(0, 2) + 11) % 12 + 1) + ':' + h.slice(3) + (+h.slice(0, 2) < 12 ? ' a. m.' : ' p. m.').replace(/(\w)\. m\./, lang === 'en' ? '$1m' : '$1. m.'); }
+  function ideaSrc(o, i, x) { return o.calm ? 'assets/img/about-casa-wide.webp' : i.kind === 'room' ? 'assets/img/room-' + o.room + '-1280.webp' : i.kind === 'kids' || i.kind === 'events' ? 'assets/img/room-bambu-1280.webp' : i.kind === 'gift' ? 'assets/img/gift-art.webp' : x ? LIVE.safeImg(x.img) : ''; }
+
+  function viewCalendar() {
+    var today = LIVE.today();
+    cal.m = cal.m || today.slice(0, 7);
+    var opts = [['', t('q.all')], ['big', t('q.big')]].concat(LANDS.map(function (l) { return [l, t('q.l.' + l)]; }));
+    shell('calendario', head(t('q.h'), t('q.p')) + '<div class="cal-bar"><div class="cal-nav"><button type="button" class="btn" data-act="c-prev" aria-label="' + T(cal.all ? 'q.y.prev' : 'q.prev') + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><h2 id="cal-t" aria-live="polite"></h2><button type="button" class="btn" data-act="c-next" aria-label="' + T(cal.all ? 'q.y.next' : 'q.next') + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="btn" data-act="c-today">' + T('q.today') + '</button></div>' +
+      '<div class="cal-tools"><label class="f"><span class="vh">' + T('q.show') + '</span>' + select('c-land', opts, cal.land) + '</label><div class="tabs">' + [[0, 'q.month'], [1, 'q.year']].map(function (x) { return '<button type="button" data-act="c-mode" data-id="' + x[0] + '" aria-pressed="' + (!!x[0] === cal.all) + '">' + T(x[1]) + '</button>'; }).join('') + '</div></div></div><div id="cal"></div>');
+    drawCal();
+  }
+  function drawCal() {
+    $('#cal-t').textContent = cal.all ? cal.m.slice(0, 4) : monthTitle(cal.m);
+    $('[data-act="c-prev"]').disabled = cal.all ? +cal.m.slice(0, 4) <= 2026 : cal.m <= '2026-12';
+    $('[data-act="c-next"]').disabled = cal.all ? +cal.m.slice(0, 4) >= SOC.last : cal.m >= SOC.last + '-12';
+    $('#cal').innerHTML = cal.all ? yearHTML() : monthHTML();
+    paint();
+  }
+  function dateRow(o) {
+    var c = calClosed(o.day), n = SOC.slots(o, calDish).reduce(function (a, s) { return a + s.ideas.length; }, 0);
+    return '<li><a class="row-go" href="#calendario/' + esc(o.key) + '">' + swatch(o) + '<span class="row-t"><b>' + esc(L(o.name)) + '</b><small>' + esc(up(SOC.when(o, lang))) + ' · ' + T(n === 1 ? 'q.n1' : 'q.n', { n: n }) + ' ' + pill(t('q.l.' + o.land)) + (o.about ? pill(t('q.about'), 'warn') : '') + (c && c.closed ? pill(t('n.closed'), 'bad') : '') + '</small></span></a></li>';
+  }
+  function yearHTML() {
+    var y = cal.m.slice(0, 4), list = calDates(y + '-01-01', y + '-12-31').filter(function (o) { return o.day.slice(0, 4) === y; }), by = {};
+    list.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }).forEach(function (o) { (by[o.day.slice(5, 7)] = by[o.day.slice(5, 7)] || []).push(o); });
+    return '<div class="panel">' + (list.length ? Object.keys(by).sort().map(function (m) { return '<h3 class="group-h">' + esc(up(monthName(+m))) + '</h3><ul class="rows">' + by[m].map(dateRow).join('') + '</ul>'; }).join('') : '<p class="empty">' + T('q.none') + '</p>') + '</div>';
+  }
+  function monthHTML() {
+    var first = cal.m + '-01', lead = (new Date(first + 'T12:00:00Z').getUTCDay() + 6) % 7, from = LIVE.addDays(first, -lead), last = LIVE.addDays(moveMonth(cal.m, 1) + '-01', -1), n = Math.ceil((lead + +last.slice(8)) / 7) * 7, to = LIVE.addDays(from, n - 1), days = calMap(from, to), today = LIVE.today(), cells = '', k;
+    for (k = 0; k < 7; k++) cells += '<span class="cal-w">' + esc(new Date(LIVE.addDays(from, k) + 'T12:00:00Z').toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }).replace('.', '')) + '</span>';
+    for (k = 0; k < n; k++) {
+      var iso = LIVE.addDays(from, k), x = days[iso] || { dates: [], posts: [], plan: [] }, shut = calClosed(iso), chips = [], seen = {}, news = posts.filter(function (p) { return p.day === iso; }).length;
+      x.dates.forEach(function (o) { chips.push('<i class="ch is-date" data-bar="' + esc(o.wall) + '">' + esc(shortName(o)) + '</i>'); });
+      if (shut) chips.push('<i class="ch is-shut">' + T(shut.closed ? 'n.closed' : 'n.hours') + '</i>');
+      x.plan.forEach(function (p) { var z = planParts(p.id); if (z.o) { seen[z.o.key] = 1; chips.push('<i class="ch is-plan">' + (p.done ? '✓ ' : '') + esc(shortName(z.o)) + '</i>'); } });
+      x.posts.forEach(function (p) { if (p.s.off !== 0 && !seen[p.o.key]) { seen[p.o.key] = 1; chips.push('<i class="ch is-post">' + esc(shortName(p.o)) + '</i>'); } });
+      if (news) chips.push('<i class="ch is-news">' + T('nav.novedades') + '</i>');
+      cells += '<button type="button" class="cal-d' + (iso.slice(0, 7) !== cal.m ? ' is-out' : '') + (iso < today ? ' is-past' : '') + '" data-act="c-day" data-id="' + iso + '" aria-pressed="' + (iso === cal.sel) + '"' + (iso === today ? ' aria-current="date"' : '') + ' aria-label="' + esc(weekday(iso) + (x.dates.length ? '. ' + x.dates.map(shortName).join(', ') : '') + (x.posts.length ? '. ' + t('q.topost') : '') + (shut && shut.closed ? '. ' + t('n.closed') : '')) + '"><b>' + +iso.slice(8) + '</b><span class="chs">' + chips.slice(0, 3).join('') + (chips.length > 3 ? '<i class="ch is-more">+' + (chips.length - 3) + '</i>' : '') + '</span></button>';
+    }
+    var list = calDates(first, last).filter(function (o) { return o.day <= last && o.end >= first; });
+    return '<div class="cal-two"><div><div class="cal-grid">' + cells + '</div><p class="cal-key"><span><i class="ch is-date" data-bar="#7A1510"></i>' + T('q.key.date') + '</span><span><i class="ch is-post"></i>' + T('q.key.post') + '</span><span><i class="ch is-plan"></i>' + T('q.key.plan') + '</span><span><i class="ch is-shut"></i>' + T('n.closed') + '</span></p></div>' +
+      '<section class="panel cal-side" id="cal-side" aria-live="polite">' + sideHTML() + '</section></div>' +
+      '<section class="panel"><div class="panel-h"><div><h2>' + T('q.of', { m: lang === 'zh' ? monthName(+cal.m.slice(5)) : monthName(+cal.m.slice(5)) }) + '</h2></div></div>' + (list.length ? '<ul class="rows">' + list.map(dateRow).join('') + '</ul>' : '<p class="empty">' + T('q.none') + '</p>') + '</section>';
+  }
+  function sideHTML() {
+    var today = LIVE.today(), h = '';
+    if (!cal.sel) { /* what comes next, whatever month is on screen: the plan first, then the best idea of each day */
+      var to = LIVE.addDays(today, 45), days = calMap(today, to), out = [];
+      Object.keys(days).sort().forEach(function (iso) {
+        days[iso].plan.forEach(function (p) { var z = planParts(p.id); if (z.o && z.i && !p.done) out.push([iso, z.o, z.i]); });
+        days[iso].posts.forEach(function (p) { if (p.o.big || cal.land) { var i = p.s.ideas[0]; if (!p.s.ideas.some(function (q) { return plan[planId(p.o, q)]; })) out.push([iso, p.o, i]); } });
+      });
+      h = '<div class="panel-h"><div><h2>' + T('q.soon') + '</h2><p>' + T('q.soon.p') + '</p></div></div>';
+      return h + (out.length ? out.slice(0, 5).map(function (r, n) { return (n && out[n - 1][0] === r[0] ? '' : '<h3 class="group-h">' + esc(r[0] === today ? t('q.today') : up(weekday(r[0]))) + '</h3>') + '<ul class="rows">' + ideaRow(r[1], r[2], true) + '</ul>'; }).join('') : '<p class="empty">' + T('q.soon.none') + '</p>');
+    }
+    var x = calMap(cal.sel, cal.sel)[cal.sel] || { dates: [], posts: [], plan: [] }, shut = calClosed(cal.sel), news = posts.filter(function (p) { return p.day === cal.sel; }), shown = {};
+    h = '<div class="panel-h"><div><h2>' + esc(up(weekday(cal.sel))) + '</h2></div><button type="button" class="text-btn" data-act="c-clear">' + T('q.soon') + '</button></div>';
+    if (shut) h += '<p class="cal-note is-bad">' + T(shut.closed ? 'q.shut' : 'q.hours') + ' <a href="#avisos/dia-' + esc(shut.id) + '">' + T('q.see') + '</a></p>';
+    if (x.dates.length) h += '<ul class="rows">' + x.dates.map(dateRow).join('') + '</ul>';
+    var moved = x.plan.map(function (p) { shown[p.id] = 1; return planParts(p.id); }).filter(function (z) { return z.o && z.i; });
+    if (moved.length) h += '<h3 class="group-h">' + T('q.key.plan') + '</h3><ul class="rows">' + moved.map(function (z) { return ideaRow(z.o, z.i, true); }).join('') + '</ul>';
+    x.posts.forEach(function (p) {
+      var left = p.s.ideas.filter(function (i) { return !shown[planId(p.o, i)]; });
+      if (left.length) h += '<h3 class="group-h">' + T('q.for', { n: shortName(p.o) }) + (lang === 'zh' ? '，' : ', ') + esc(gap(p.s.day, p.s.off < 0 ? p.o.end : p.o.day)) + '</h3><ul class="rows">' + left.map(function (i) { return ideaRow(p.o, i); }).join('') + '</ul>';
+    });
+    if (news.length) h += '<h3 class="group-h">' + T('nav.novedades') + '</h3><ul class="rows">' + news.map(function (p) { return '<li><a class="row-go" href="#novedades/' + esc(p.id) + '"><span class="row-t"><b>' + esc(L(p.title)) + '</b></span></a></li>'; }).join('') + '</ul>';
+    if (!x.dates.length && !x.posts.length && !moved.length && !news.length && !shut) h += '<p class="empty">' + T('q.free') + '</p>';
+    return h;
+  }
+
+  function viewDate(key) {
+    var o = SOC.find(key, settings.seasons || {});
+    if (!o) return go('calendario');
+    var c = calClosed(o.day), s = o.theme && seasonOf(o.id), today = LIVE.today();
+    shell('calendario', backTo('calendario', t('q.h')) + head(L(o.name), up(SOC.when(o, lang)) + (o.day.slice(0, 4) !== today.slice(0, 4) ? (lang === 'zh' ? '，' : ', ') + o.day.slice(0, 4) : '')) +
+      '<div class="panel"><div class="date-top">' + swatch(o) + '<div>' + (o.f ? '<p>' + esc(L(o.f)) + '</p>' : '') + '<p class="date-pills">' + pill(t('q.l.' + o.land)) + (o.about ? pill(t('q.about'), 'warn') : '') + (s ? ' <a href="#fechas/' + esc(o.id) + '">' + T(s.on ? 'q.dec.on' : 'q.dec.off') + '</a>' : '') + '</p></div></div>' +
+      (o.about ? '<p class="cal-note">' + T('q.about.p') + '</p>' : '') + (o.calm ? '<p class="cal-note">' + T('q.calm') + '</p>' : '') + (c && c.closed ? '<p class="cal-note is-bad">' + T('q.shut') + ' <a href="#avisos/dia-' + esc(c.id) + '">' + T('q.see') + '</a></p>' : '') + '</div>' +
+      SOC.slots(o, calDish).map(function (x) {
+        return '<section class="panel"><div class="panel-h"><div><h2>' + esc(up(weekday(x.day))) + '</h2><p>' + esc(up(gap(x.day, x.off < 0 ? o.end : o.day))) + '. ' + T(x.ideas.length > 1 ? 'q.pick' : 'q.pick1') + '</p></div>' + (x.day < today ? pill(t('n.past')) : x.day === today ? pill(t('q.today'), 'ok') : '') + '</div><ul class="rows">' + x.ideas.map(function (i) { return ideaRow(o, i); }).join('') + '</ul></section>';
+      }).join(''));
+    paint();
+  }
+
+  function viewIdea(key, id) {
+    var o = SOC.find(key, settings.seasons || {}), i = null;
+    if (o) SOC.slots(o, calDish).forEach(function (s) { s.ideas.forEach(function (x) { if (x.id === id) i = x; }); });
+    if (!i) return go(o ? 'calendario/' + key : 'calendario');
+    var p = plan[planId(o, i)], x = calDish(i.dish), c = calClosed(o.day);
+    idea = { o: o, i: i, lang: (p && p.lang) || cal.lang, fmt: i.fmt, dish: x, own: '', texts: {}, n: 0 };
+    if (p) idea.texts[idea.lang] = p.body;
+    var picks = allDishes().filter(function (d) { return !d.hidden && d.avail !== 'long' && LIVE.safeImg(d.img); }).map(function (d) { return [d.id, L(d.n)]; });
+    shell('calendario', backTo('calendario/' + key, L(o.name)) + head(kindName(i) + (i.kind === 'dish' && x ? ': ' + L(x.n) : ''), up(weekday(p ? p.day : i.day)) + ' · ' + t('q.at', { h: hour(i.time) })) +
+      '<form data-form="social" data-id="' + esc(planId(o, i)) + '" novalidate><div class="idea"><div class="idea-pic"><canvas id="c-pic" role="img" aria-label="' + T('q.pic') + '"></canvas>' + seg('c-fmt', t('q.fmt'), [['post', t('q.post')], ['story', t('q.story')]], idea.fmt) +
+      (o.calm || i.kind === 'room' || i.kind === 'gift' || i.kind === 'kids' || i.kind === 'events' ? '' : field(t('q.photo'), select('c-dish', picks, x ? x.id : ''))) +
+      '<label class="btn is-file" for="c-photo">' + T('q.own') + '<input type="file" id="c-photo" accept="image/*"></label></div>' +
+      '<div class="idea-txt"><p class="cal-note">' + T('q.tip.' + i.kind) + '</p>' + (c && c.closed && /^(book|count|dish|story|room|last)$/.test(i.kind) ? '<p class="cal-note is-bad">' + T('q.shut') + '</p>' : '') + seg('c-lang', t('q.lang'), LANGS.map(function (l) { return [l, t(l)]; }), idea.lang) +
+      field(t('q.text'), '<textarea name="body" rows="11" maxlength="3000"></textarea>') +
+      '<div class="acts"><button type="button" class="btn is-main" data-act="c-copy">' + T('q.copy') + '</button><button type="button" class="btn" data-act="c-save">' + T('q.save') + '</button>' + (navigator.canShare ? '<button type="button" class="btn" data-act="c-share">' + T('q.share') + '</button>' : '') + '</div></div></div>' +
+      '<div class="panel">' + part(t('q.plan'), t('q.plan.p'), '<div class="two">' + field(t('q.day'), input('day', p ? p.day : i.day, 'type="date"')) + '</div>' + check('done', t('q.isdone'), p && p.done)) + '</div>' +
+      saveBar(p ? '<button type="button" class="btn is-bad is-end" data-act="c-out">' + T('q.out') + '</button>' : '', t(p ? 'save' : 'q.add')) + '</form>');
+    ideaText(); ideaPic();
+  }
+  function ideaText() { $('[name="body"]').value = idea.texts[idea.lang] != null ? idea.texts[idea.lang] : SOC.caption(idea.o, idea.i, idea.lang, idea.dish); }
+  function ideaPic() {
+    var n = ++idea.n, me2 = idea, wide = idea.o.calm || { room: 1, kids: 1, events: 1 }[idea.i.kind], src = idea.own || (wide && !idea.o.calm ? 'assets/img/room-' + (idea.i.kind === 'room' ? idea.o.room : 'bambu') + '-3200.webp' : ideaSrc(idea.o, idea.i, idea.dish));
+    idea.ready = SOC.draw(idea.o, idea.i, { lang: idea.lang, fmt: idea.fmt, src: src, room: !!wide, dish: idea.dish }).then(function (c) {
+      var v = $('#c-pic'); if (me2 !== idea || n !== idea.n || !v) return c;
+      v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); return c;
+    });
+  }
+  function ideaFile() {
+    return idea.ready.then(function (c) { return new Promise(function (ok, no) { try { c.toBlob(function (b) { if (b) ok(new File([b], 'TinJo_' + idea.o.key + '_' + idea.i.id + '_' + idea.fmt + '.jpg', { type: 'image/jpeg' })); else no(fail('image')); }, 'image/jpeg', .92); } catch (e) { no(fail('image')); } }); });
+  }
+  function calChange(el) {
+    if (el.name === 'c-land') { cal.land = el.value; return drawCal(); }
+    if (el.id === 'c-photo') { var file = el.files && el.files[0]; if (!file) return; el.value = ''; return void shrink(file, 1600).then(function (b) { idea.own = URL.createObjectURL(b); ideaPic(); }, oops); }
+    if (el.name === 'c-fmt') idea.fmt = el.value;
+    if (el.name === 'c-dish') { idea.dish = calDish(el.value); idea.own = ''; if (idea.i.kind === 'dish' || idea.i.kind === 'reel') { idea.texts = {}; ideaText(); } }
+    if (el.name === 'c-lang') { var was = $('[name="body"]').value; if (was !== SOC.caption(idea.o, idea.i, idea.lang, idea.dish)) idea.texts[idea.lang] = was; idea.lang = cal.lang = el.value; ideaText(); }
+    ideaPic();
+  }
+  function calAct(act, el) {
+    var id = el.getAttribute('data-id'), f = el.closest('form');
+    if (act === 'c-prev' || act === 'c-next') { cal.m = moveMonth(cal.m, (act === 'c-prev' ? -1 : 1) * (cal.all ? 12 : 1)); if (cal.m < '2026-12') cal.m = '2026-12'; if (cal.m > SOC.last + '-12') cal.m = SOC.last + '-12'; cal.sel = ''; return drawCal(); }
+    if (act === 'c-today') { cal.m = LIVE.today().slice(0, 7); cal.sel = ''; return drawCal(); }
+    if (act === 'c-mode') { cal.all = id === '1'; return viewCalendar(); }
+    if (act === 'c-clear') { cal.sel = ''; return drawCal(); }
+    if (act === 'c-day') {
+      cal.sel = id; if (id.slice(0, 7) !== cal.m && id >= '2026-12-01' && id <= SOC.last + '-12-31') cal.m = id.slice(0, 7);
+      drawCal(); var b = $('.cal-d[data-id="' + id + '"]'), side = $('#cal-side'); if (b) b.focus({ preventScroll: true });
+      if (side.getBoundingClientRect().top > window.innerHeight * .72) side.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      return;
+    }
+    if (act === 'c-copy') {
+      var a = $('[name="body"]', f), said = function () { toast(t('q.copied')); }, old = function () { a.focus(); a.select(); try { if (document.execCommand('copy')) said(); } catch (e) {} };
+      return void (navigator.clipboard ? navigator.clipboard.writeText(a.value).then(said, old) : old());
+    }
+    if (act === 'c-save') return void ideaFile().then(function (x) { keepPdf({ blob: x, name: x.name }); toast(t('q.saved')); }, oops);
+    if (act === 'c-share') return void ideaFile().then(function (x) { var d = { files: [x], text: $('[name="body"]', f).value }; if (!navigator.canShare(d)) { toast(t('q.noshare'), true); return; } return navigator.share(d).catch(function () {}); }, oops);
+    if (act === 'c-out') return void deletePlan(f.getAttribute('data-id')).then(function () { dirty = false; go('calendario/' + idea.o.key); toast(t('q.gone')); }, oops);
+  }
+  function submitSocial(f) {
+    var x = { id: f.getAttribute('data-id'), day: val(f, 'day'), body: val(f, 'body'), lang: idea.lang, done: on(f, 'done') }, ok = true;
+    if (!x.body) ok = wrong(f, 'body', t('q.need'));
+    if (!x.day) ok = wrong(f, 'day', t('n.need'));
+    if (!ok) return;
+    cal.m = x.day.slice(0, 7) >= '2026-12' && x.day.slice(0, 4) <= SOC.last ? x.day.slice(0, 7) : cal.m; cal.sel = x.day; cal.all = false;
+    busy(f, savePlan(x), 'calendario', t('q.kept'));
   }
 
   /* ---------- special seasons ---------- */
@@ -611,7 +824,7 @@
         seg('bar', t('s.bar'), SEAS.bars.map(function (b, i) { return [b, '', ' class="dot" data-bar="' + b + '" title="' + T('color', { n: i + 1 }) + '"']; }), s.bar) : '') + '<div>' + look + '</div>' +
         seg('amount', t('s.amount'), [1, 2, 3].map(function (n) { return [n, t('s.amount.' + n)]; }), s.amount)) +
       part(t('s.greet'), t('s.text.p'), lang3('text', t('s.text'), s.text, false, 140) + '<div><span class="f-l">' + T('s.art') + '</span>' + photoHTML(s.art, 's.art.p') + '</div>') +
-      '</div>' + saveBar('<button type="button" class="btn" data-act="s-peek">' + T('s.preview') + '</button>' + (s.custom && !isNew ? '<button type="button" class="btn is-bad is-end" data-act="s-del">' + T('delete') + '</button>' : '')) + '</form>');
+      '</div>' + saveBar('<button type="button" class="btn" data-act="s-peek">' + T('s.preview') + '</button>' + (!isNew && calKey(s) ? '<a class="btn" href="#calendario/' + esc(calKey(s)) + '">' + T('q.ideas') + '</a>' : '') + (s.custom && !isNew ? '<button type="button" class="btn is-bad is-end" data-act="s-del">' + T('delete') + '</button>' : '')) + '</form>');
     $$('[data-bar]').forEach(function (e) { e.style.backgroundColor = e.getAttribute('data-bar'); });
     $$('.seg input[name="bar"]').forEach(function (e, i) { e.setAttribute('aria-label', t('color', { n: i + 1 })); });
   }
@@ -780,6 +993,7 @@
     here = h;
     if (v === 'platos') id ? viewDish(id) : viewDishes();
     else if (v === 'carta') viewCarta();
+    else if (v === 'calendario') p[2] ? viewIdea(id, decodeURIComponent(p[2])) : id ? viewDate(id) : viewCalendar();
     else if (v === 'fechas') id ? viewSeason(id) : viewSeasons();
     else if (v === 'avisos') id ? viewNotice(id) : viewNotices();
     else if (v === 'novedades') id ? viewPost(id) : viewPosts();
@@ -802,7 +1016,7 @@
   document.addEventListener('input', function (e) {
     var f = e.target.closest('form[data-form]');
     if (e.target.id === 'd-q') { flt.q = e.target.value; $('#d-list').innerHTML = dishRows(); return; }
-    if (!f || !$('.shell')) return;
+    if (!f || !$('.shell') || /^c-/.test(e.target.name)) return;
     if (f.getAttribute('data-form') !== 'team') dirty = true;
     if (e.target.closest('[data-lang3]')) missing(f);
     if (e.target.hasAttribute('data-l')) { /* an option the carta already knows brings its own translation */
@@ -823,6 +1037,7 @@
         el.value = '';
       }, function () { err.textContent = t('d.photo.bad'); err.hidden = false; el.value = ''; });
     }
+    if (/^c-/.test(el.name || '') || el.id === 'c-photo') return calChange(el);
     if (el.name === 'k-q') { pdf.q = el.value; return; }
     if (el.name === 'k-lang') { pdf.lang = el.value; $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = true; return void cartaPage().then(function (p) { return p.setLang(pdf.lang); }, function () {}); }
     if (el.name === 'kind') $('#n-hours').hidden = el.value !== 'hours';
@@ -842,7 +1057,7 @@
     e.preventDefault();
     if (k === 'in' || k === 'first' || k === 'new') return void submitGate(f);
     clearWrong(f);
-    ({ dish: submitDish, season: submitSeason, notice: submitNotice, day: submitNotice, post: submitPost, team: submitTeam })[k](f);
+    ({ dish: submitDish, season: submitSeason, notice: submitNotice, day: submitNotice, post: submitPost, team: submitTeam, social: submitSocial })[k](f);
   });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act], [data-lang], a[href^="#"]');
@@ -866,6 +1081,7 @@
       var i = $('[name="pass"]'), vis = i.type === 'password';
       i.type = vis ? 'text' : 'password'; el.setAttribute('aria-pressed', vis); el.textContent = t(vis ? 'pass.hide' : 'pass.show'); return;
     }
+    if (/^c-/.test(act)) return calAct(act, el);
     if (act === 'k-make') return makeCarta(el);
     if (act === 'k-save') return keepPdf(pdf.last);
     if (act === 'k-share') return void cartaPage().then(function (p) { p.share(pdf.last); });

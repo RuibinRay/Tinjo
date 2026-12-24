@@ -76,6 +76,17 @@
 /* What falls */
 .season-fall { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 58; pointer-events: none; }
 
+/* The button for less movement (js/motion.js): in the header, inside the sections list of a phone, and at the foot */
+.motion-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+.motion-btn svg { flex: none; }
+.motion-btn.is-head { justify-content: center; width: 44px; border-radius: 12px; }
+.motion-btn.is-head:hover { background: rgba(255, 255, 255, .12); }
+.motion-btn.is-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.motion-btn.is-nav { display: none; }
+@media (max-width: 819px) { .bar .motion-btn.is-head { display: none; } .bar .motion-btn.is-nav { display: flex; } }
+@media (max-width: 720px) { .site-header .motion-btn.is-head { display: none; } .site-header .motion-btn.is-nav { display: flex; } }
+.motion-btn.is-foot:hover span, .motion-btn.is-nav:hover span { text-decoration: underline; text-underline-offset: 4px; }
+
 /* The greeting: a card that says hello once and leaves */
 .saludo {
   position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 59; display: flex; align-items: center; gap: 12px;

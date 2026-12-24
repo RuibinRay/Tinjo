@@ -20,7 +20,7 @@
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var reduceMotion = /[?&]motion=0(&|$)/.test(location.search); /* full motion for everyone; ?motion=0 is the still version */
+  var reduceMotion = document.documentElement.classList.contains('calm'); /* full motion for everyone; js/motion.js: the visitor asked for less */
 
   var lang = 'es';
   var group = MENU.groups.length ? MENU.groups[0].id : '';

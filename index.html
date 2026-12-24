@@ -57,16 +57,15 @@
     "sameAs": ["https://www.facebook.com/tinjorestaurant/", "https://instagram.com/restaurantetinjo"]
   }
   </script>
+  <script src="js/motion.js?v=2"></script>
   <script>
-    /* js: scripted styles may apply. Full motion is the default for every visitor, on every device.
-       calm: the still version of the page, only when the address carries ?motion=0.
+    /* js: scripted styles may apply. Full motion is the default for every visitor, on every device (js/motion.js).
        intro-on: the opening plays on every load and every refresh of the home page; only a link that arrives
        at a section (index.html#menu) goes straight there. ?intro=0 turns it off. */
     (function () {
-      var d = document.documentElement, q = null, m = null;
+      var d = document.documentElement, q = null;
       d.classList.add('js');
-      try { var p = new URLSearchParams(location.search); q = p.get('intro'); m = p.get('motion'); } catch (e) {}
-      if (m === '0') d.classList.add('calm');
+      try { var p = new URLSearchParams(location.search); q = p.get('intro'); } catch (e) {}
       var h = location.hash, re = false;
       try {
         var n = performance.getEntriesByType('navigation')[0];
@@ -160,7 +159,7 @@
       </figure>
     </section>
 
-    <!-- Menú: cuatro platos y las ocho cartas. Si un plato sale de la carta (admin.html), entra uno de los dos de reserva -->
+    <!-- Menú: cuatro platos y las ocho cartas. Los cuatro se cambian en admin.html (Inicio); si uno sale de la carta, entra uno de reserva -->
     <section id="menu" class="dishes" aria-labelledby="menu-title">
       <span class="anchor" id="platos"></span>
       <div class="dishes-head reveal">

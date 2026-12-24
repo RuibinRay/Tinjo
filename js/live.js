@@ -9,7 +9,7 @@
   var API = 'https://thsdycbptuwdocxgowxm.supabase.co';
   var KEY = 'sb_publishable_YijwaSnFtBs7Oo75HxO2uQ_I7QOeKBb';
   var CACHE = 'tinjo-live-v1', DEMO = 'tinjo-demo-v1', DEMO_ON = 'tinjo-demo-on';
-  var EMPTY = { dishes: [], settings: {}, posts: null };
+  var ROWS = 'dishes?select=id,data,hidden,sold_out,sold_out_until,badge,sort&order=id';
   var listeners = [];
 
   function read(store, key) { try { return JSON.parse(store.getItem(key) || 'null'); } catch (e) { return null; } }
@@ -43,8 +43,8 @@
     if (demo) { data = tidy(read(localStorage, DEMO)); publish(); return Promise.resolve(data); }
     if (!window.fetch || !window.Promise) return { then: function () {} };
     return Promise.all([
-      get('dishes?select=id,data,hidden,sold_out,sold_out_until,badge,sort&order=id'),
-      get('settings?select=key,value'),
+      get(ROWS),
+      get('settings?select=key,value&order=key'),
       get('posts?select=id,day,title,body,img,published&order=day.desc,updated_at.desc&limit=60')
     ]).then(function (r) {
       var next = { dishes: r[0], settings: {}, posts: r[2] };
@@ -57,7 +57,7 @@
     }).then(function (d) { window.TINJO_LIVE.stale = false; return d; }, function () { window.TINJO_LIVE.stale = true; return data; });
   }
 
-  /* a change saved in admin.html reaches the pages already open: at once in this browser, within a minute everywhere else */
+  /* a change saved in admin.html reaches the pages already open: at once in this browser, within 15 seconds everywhere else */
   var chan = null, shownDay = '';
   try { chan = new BroadcastChannel('tinjo-live'); chan.onmessage = function () { refresh(); }; } catch (e) {}
   function ping() { if (chan) try { chan.postMessage(1); } catch (e) {} }
@@ -67,10 +67,10 @@
     if (shownDay && day !== shownDay) publish(); /* past midnight: another day, perhaps another theme */
     shownDay = day;
     if (demo || !window.fetch) return;
-    get('settings?select=key,value').then(function (rows) {
+    Promise.all([get(ROWS), get('settings?select=key,value&order=key')]).then(function (r) {
       var next = {};
-      rows.forEach(function (s) { next[s.key] = s.value; });
-      if (JSON.stringify(next) !== JSON.stringify(data.settings)) refresh();
+      r[1].forEach(function (s) { next[s.key] = s.value; });
+      if (JSON.stringify(r[0]) !== JSON.stringify(data.dishes) || JSON.stringify(next) !== JSON.stringify(data.settings)) refresh();
     }, function () {});
   }
 
@@ -240,5 +240,5 @@
     if (!document.hidden && Date.now() - last > 5e3) { last = Date.now(); refresh(); }
   });
   shownDay = today();
-  if (!document.body.hasAttribute('data-no-season')) setInterval(look, 45e3);
+  if (!document.body.hasAttribute('data-no-season')) setInterval(look, 15e3);
 })();

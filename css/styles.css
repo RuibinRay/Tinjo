@@ -377,6 +377,7 @@ html:not(.js) .door-hint { display: none; }
 .plate[data-slot="2"] img, .plate[data-slot="3"] img { aspect-ratio: 6 / 5; }
 .plate[data-slot="4"] { grid-column: 2 / -1; }
 .plate[data-slot="4"] img { aspect-ratio: 21 / 10; }
+.plate[data-slot="4"]:not([data-dish]) img { object-position: 50% 74%; } /* a dish chosen in admin.html: the food sits low in the square photographs */
 .plate strong { display: block; font-family: var(--display); font-variation-settings: "SOFT" 100; font-weight: 560; font-size: var(--t3); line-height: 1.12; letter-spacing: -0.015em; }
 .plate-name span { display: block; margin-top: 3px; font-size: var(--t5); font-weight: 600; color: var(--ochre-deep); }
 .price { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -778,7 +779,7 @@ html:not(.js) .door-hint { display: none; }
   .dishes h2 { font-size: clamp(2.5rem, 12vw, 3.25rem); padding-inline: 4px; }
   .plates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 10px; margin-top: 16px; }
   .plate, .plate[data-slot] { grid-row: auto; grid-column: auto; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; grid-template-rows: auto; }
-  .plate[data-slot] img { contain: none; height: auto; aspect-ratio: 1; }
+  .plate[data-slot] img { contain: none; height: auto; aspect-ratio: 1; object-position: center; }
   .plate strong { font-size: 1.1875rem; }
   .plate-name, .plate .price { padding: 0 4px; }
   .cartas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 24px; }
@@ -846,7 +847,7 @@ html:not(.js) .door-hint { display: none; }
   .dock.is-away { transform: translateY(105%); }
 }
 
-/* Calm mode: the still version of the page, only when the address carries ?motion=0.
+/* Calm mode: the still version of the page, for the visitor who asks for less motion (js/motion.js).
    Everything is still there, nothing travels. Full motion is the default for everyone. */
 .calm { scroll-behavior: auto; }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }

@@ -698,11 +698,10 @@ dialog::backdrop { background: rgba(20, 13, 8, .76); }
   .btn:hover:not(:active), .dish-pic:hover:not(:active), .page button:hover:not(:active), .brand:hover img { transform: none; }
   .bar-nav a:not([aria-current]):hover:not(:focus-visible)::after { transform: scaleX(0); }
 }
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-  .js .rv { opacity: 1; transform: none; }
-}
+/* Less movement, when the visitor asks for it (js/motion.js) */
+.calm { scroll-behavior: auto; }
+.calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+.calm.js .rv { opacity: 1; transform: none; }
 
 @media print {
   @page { margin: 10mm; }

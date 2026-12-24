@@ -19,15 +19,8 @@
   <link rel="stylesheet" href="css/styles.css?v=2">
   <link rel="stylesheet" href="css/pages.css?v=2">
   <link rel="stylesheet" href="css/seasons.css?v=2">
-  <script>
-    /* js: scripted styles may apply. calm: the still page, only when the address carries ?motion=0. */
-    (function () {
-      var d = document.documentElement, m = null;
-      d.classList.add('js');
-      try { m = new URLSearchParams(location.search).get('motion'); } catch (e) {}
-      if (m === '0') d.classList.add('calm');
-    })();
-  </script>
+  <script src="js/motion.js?v=2"></script>
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="nov" data-title="news.meta" data-desc="news.desc">
   <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">

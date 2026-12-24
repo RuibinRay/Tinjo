@@ -91,7 +91,7 @@
   var rows = {}, settings = { seasons: null, notices: null }, stamps = {}, posts = [], team = [], plan = {};
   function demoRead() { return readJSON(localStorage, LIVE.demoStore) || { dishes: [], settings: {}, posts: null }; }
   function demoWrite() {
-    var d = { dishes: Object.keys(rows).map(function (k) { return rows[k]; }), settings: { seasons: settings.seasons || {}, notices: settings.notices || {} }, posts: posts, plan: plan };
+    var d = { dishes: Object.keys(rows).map(function (k) { return rows[k]; }), settings: { seasons: settings.seasons || {}, notices: settings.notices || {}, home: settings.home || {} }, posts: posts, plan: plan };
     try { localStorage.setItem(LIVE.demoStore, JSON.stringify(d)); LIVE.ping(); return Promise.resolve(); } catch (e) { return Promise.reject(fail('full')); }
   }
   function load() {
@@ -99,7 +99,7 @@
       var d = demoRead(), start = d.posts ? Promise.resolve(d.posts) : fetch(API + '/rest/v1/posts?select=id,day,title,body,img,published&order=day.desc', { headers: { apikey: KEY } }).then(function (r) { return r.json(); }).catch(function () { return []; });
       return start.then(function (p) {
         rows = {}; (d.dishes || []).forEach(function (r) { rows[r.id] = r; });
-        settings = { seasons: d.settings.seasons || {}, notices: d.settings.notices || {} };
+        settings = { seasons: d.settings.seasons || {}, notices: d.settings.notices || {}, home: d.settings.home || {} };
         posts = Array.isArray(p) ? p : []; plan = d.plan || {}; team = []; me = { role: 'owner', email: '' };
       });
     }
@@ -112,7 +112,7 @@
     ]).then(function (r) {
       team = r[0]; me = team.filter(function (a) { return a.email === session.email; })[0] || null;
       rows = {}; r[1].forEach(function (x) { rows[x.id] = x; });
-      settings = { seasons: {}, notices: {} }; stamps = {};
+      settings = { seasons: {}, notices: {}, home: {} }; stamps = {};
       r[2].forEach(function (s) { settings[s.key] = s.value; stamps[s.key] = s.updated_at; });
       posts = r[3];
       plan = {}; r[4].forEach(function (x) { plan[x.id] = x; });
@@ -321,12 +321,13 @@
 
   /* ---------- the shell ---------- */
   var ICON = {
+    inicio: '<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',
     platos: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>', fechas: '<path d="M12 3.500l2.400 5.300 5.600.6-4.200 3.900 1.200 5.700-5-2.900-5 2.900 1.200-5.700L4 9.400l5.600-.6z"/>',
     calendario: '<rect x="4" y="5.500" width="16" height="14" rx="2"/><path d="M4 10h16M8.500 3v4M15.500 3v4M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 16.500h.01M12 16.500h.01"/>',
     carta: '<path d="M6 3.500h8.500L18.500 7.500V20.500H6z"/><path d="M14 3.500V8h4.500M12 11v6M9.500 14.600 12 17l2.500-2.400"/>',
     avisos: '<path d="M4 10v4h3l8 4V6l-8 4zM18.500 9.500v5"/>', novedades: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9.500h8M8 13h8M8 16h4"/>', equipo: '<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M16 6.500a3 3 0 0 1 0 5.500M17.500 14.300c1.900.7 3 2.300 3 4.700"/>'
   };
-  var VIEWS = ['platos', 'carta', 'calendario', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
+  var VIEWS = ['platos', 'inicio', 'carta', 'calendario', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
   function langs() { return '<div class="langs" role="group" aria-label="Idioma / Language / 语言">' + [['es', 'ES'], ['en', 'EN'], ['zh', '中文']].map(function (l) { return '<button type="button" data-lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>'; }
   function shell(view, html) {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang === 'en' ? 'en' : 'es-CR';
@@ -760,6 +761,59 @@
     busy(f, savePlan(x), 'calendario', t('q.kept'));
   }
 
+  /* ---------- the home page: its four dishes ---------- */
+  var HOUSE4 = ['p07-curry-de-camaron-y-pina', 'p17-t-ramen', 'p08-palet-panner-espinaca-con-queso', 'p13-pollo-frito-coreano'], spot = 0, homeQ = '', homeC = '';
+  function homeIds() {
+    var h = settings.home && Array.isArray(settings.home.dishes) ? settings.home.dishes.filter(function (id) { return byId[id] || rows[id]; }) : [];
+    HOUSE4.forEach(function (id) { if (h.length < 4 && h.indexOf(id) < 0) h.push(id); });
+    return h.slice(0, 4);
+  }
+  function homeNote(x) { return x.hidden || !LIVE.safeImg(x.img) ? pill(t(x.hidden ? 'i.gone' : 'i.nophoto'), 'bad') : x.avail !== 'on' ? pill(t('d.out'), 'bad') : ''; }
+  function viewHome() {
+    shell('inicio', head(t('i.h'), t('i.p'), '<a class="btn" href="index.html' + (demo ? '?demo=1&intro=0' : '?intro=0') + '#menu" target="_blank" rel="noopener">' + T('i.see') + '</a>') +
+      '<div id="i-four"></div><div class="panel i-pick"><div class="panel-h"><div><h2 id="i-t" aria-live="polite"></h2><p>' + T('i.pick.p') + '</p></div></div>' +
+      '<div class="tools">' + field(t('d.search'), '<input type="search" id="i-q" value="' + esc(homeQ) + '" autocomplete="off">') + field(t('d.cat'), select('i-c', catOptions(t('d.all')), homeC, 'id="i-c"')) + '</div><div id="i-list"></div></div>');
+    paintHome();
+  }
+  function paintHome(busy) {
+    var ids = homeIds(), off = busy ? ' disabled' : '';
+    $('#i-four').innerHTML = '<ol class="i-four">' + ids.map(function (id, i) {
+      var x = dish(id), src = LIVE.safeImg(x.img);
+      return '<li data-n="' + (i + 1) + '"><button type="button" data-act="i-spot" data-n="' + i + '" aria-pressed="' + (i === spot) + '"' + off + '>' + (src ? '<img src="' + esc(src) + '" alt="">' : '') + '<span class="i-n">' + (i + 1) + '</span><span class="i-name"><b>' + esc(L(x.n)) + '</b> ' + homeNote(x) + '</span></button></li>';
+    }).join('') + '</ol><div class="acts i-acts"><button type="button" class="btn" data-act="i-left"' + (spot ? off : ' disabled') + '>' + T('i.left') + '</button><button type="button" class="btn" data-act="i-right"' + (spot < 3 ? off : ' disabled') + '>' + T('i.right') + '</button><a class="btn" href="#platos/' + esc(ids[spot]) + '">' + T('i.edit') + '</a>' +
+      (same(ids, HOUSE4) ? '' : '<button type="button" class="text-btn" data-act="i-reset"' + off + '>' + T('i.reset') + '</button>') + '</div>';
+    $('#i-t').textContent = t('i.pick', { n: spot + 1, d: L(dish(ids[spot]).n) });
+    $('#i-list').innerHTML = homeRows(ids, off);
+  }
+  function homeRows(ids, off) {
+    var q = fold(homeQ.trim()), list = allDishes().filter(function (x) { return !x.hidden && (!homeC || x.c === homeC) && (!q || fold([x.n.es, x.n.en, x.n.zh, L(CATS[x.c].n)].join(' ')).indexOf(q) > -1); });
+    var pics = list.filter(function (x) { return LIVE.safeImg(x.img); }), none = list.length - pics.length;
+    return (pics.length ? '<ul class="i-grid">' + pics.map(function (x) {
+      var at = ids.indexOf(x.id);
+      return '<li><button type="button" data-act="i-set" data-id="' + esc(x.id) + '" aria-pressed="' + (at === spot) + '"' + off + '><img src="' + esc(LIVE.safeImg(x.img)) + '" width="160" height="160" alt="" loading="lazy">' + (at > -1 ? '<span class="i-n">' + (at + 1) + '</span>' : '') + '<b>' + esc(L(x.n)) + '</b><small>' + esc(priceText(x).replace(/(\d) (\d)/g, '$1\u00a0$2')) + '</small></button></li>';
+    }).join('') + '</ul>' : '<p class="empty">' + T('d.none') + '</p>') + (none ? '<p class="hint i-none">' + esc(t('i.none', { n: none })) + '</p>' : '');
+  }
+  function setHome(ids, said) { /* saved and on the page at once; if someone else saved meanwhile, theirs is loaded and shown */
+    var was = settings.home, next = { dishes: ids };
+    settings.home = next; paintHome(true);
+    return saveSetting('home', next).then(function () { toast(said); }, function (e) { if (e.kind !== 'conflict') settings.home = was; oops(e); }).then(function () { if ($('#i-four')) paintHome(); });
+  }
+  function homeAct(act, el) {
+    var ids = homeIds(), n = +el.getAttribute('data-n'), id = el.getAttribute('data-id'), to, at, k;
+    if (act === 'i-spot') { spot = n; paintHome(); $('[data-act="i-spot"][data-n="' + n + '"]').focus({ preventScroll: true }); if (window.innerWidth <= 860) $('.i-pick').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (act === 'i-reset') return void setHome(HOUSE4.slice(), t('i.done.reset'));
+    if (act === 'i-left' || act === 'i-right') {
+      to = spot + (act === 'i-left' ? -1 : 1); k = ids[spot]; ids[spot] = ids[to]; ids[to] = k; spot = to;
+      return void setHome(ids, t('i.done.move', { d: L(dish(k).n), n: to + 1 }));
+    }
+    at = ids.indexOf(id);
+    if (at === spot) return;
+    if (at > -1) ids[at] = ids[spot]; /* it was in another place: the two change places */
+    ids[spot] = id;
+    k = window.scrollY;
+    setHome(ids, t('i.done', { d: L(dish(id).n), n: spot + 1 })).then(function () { window.scrollTo(0, k); });
+  }
+
   /* ---------- special seasons ---------- */
   function seasonList() { /* in the order in which they come */
     var day = LIVE.today(), k = function (s) { return (SEAS.range(s, day) || { from: '9' }).from; };
@@ -849,17 +903,17 @@
       : mdHTML('from', t('s.from'), s.from) + mdHTML('to', t('s.to'), s.to)) + '</div>';
   }
   function viewSeason(id) {
-    var isNew = id === 'nueva', s = isNew ? { custom: true, id: 'e' + Date.now().toString(36), name: {}, from: LIVE.today().slice(5), to: LIVE.addDays(LIVE.today(), 7).slice(5), on: false, amount: 2, text: {}, art: '', look: '', fall: 'stars', garland: 'lights', bar: SEAS.bars[4], show: { fall: 1, garland: 1, bar: 1, greet: 1 } } : seasonOf(id);
+    var isNew = id === 'nueva', s = isNew ? { custom: true, id: 'e' + Date.now().toString(36), name: {}, from: LIVE.today().slice(5), to: LIVE.addDays(LIVE.today(), 7).slice(5), on: false, amount: 2, text: {}, art: '', look: '', fall: 'stars', scene: 'none', garland: 'lights', bar: SEAS.bars[4], show: { fall: 1, garland: 1, bar: 1, greet: 1 } } : seasonOf(id);
     if (!s) return go('fechas');
     var opts = function (k, list) { return list.map(function (x) { return [x, t(k + '.' + x)]; }); };
     var look = SEAS.switches.filter(function (k) { return s.custom ? k === 'greet' || k === 'bar' : true; }).map(function (k) {
-      var what = k === 'fall' ? t('fall.' + s.fall) : k === 'garland' ? t('garland.' + s.garland) : '';
+      var what = k === 'fall' ? t('fall.' + s.fall) : k === 'scene' ? t('scene.' + s.scene) : k === 'garland' ? t('garland.' + s.garland) : '';
       return check('show.' + k, t('s.' + k) + (what ? (lang === 'zh' ? '：' : ': ') + what.charAt(0).toLowerCase() + what.slice(1) : ''), s.show[k]);
     }).join('');
     shell('fechas', backTo('fechas', t('s.h')) + head(isNew ? t('s.new') : L(s.name)) + '<form data-form="season" data-id="' + esc(s.id) + '" data-new="' + (isNew ? 1 : 0) + '" novalidate><div class="panel">' +
       part(t('s.when'), '', check('on', t('s.alone'), s.on) + '<div id="s-dates" class="set-b">' + dateFields(s) + '</div>') +
       (s.custom ? part(t('s.name'), '', lang3('name', t('s.name'), s.name, false, 60)) : '') +
-      part(t('s.look'), '', (s.custom ? '<div class="two is-soft">' + field(t('s.fall'), select('fall', opts('fall', SEAS.falls), s.fall)) + field(t('s.look.of'), select('look', [['', t('s.look.none')]].concat(SEAS.list({}).map(function (d) { return [d.id, L(d.name)]; })), s.look || '')) + field(t('s.garland'), select('garland', opts('garland', Object.keys(SEAS.garlands)), s.garland)) + '</div>' +
+      part(t('s.look'), '', (s.custom ? '<div class="two is-soft">' + field(t('s.fall'), select('fall', opts('fall', SEAS.falls), s.fall)) + field(t('s.scene'), select('scene', opts('scene', SEAS.scenes), s.scene)) + field(t('s.look.of'), select('look', [['', t('s.look.none')]].concat(SEAS.list({}).map(function (d) { return [d.id, L(d.name)]; })), s.look || '')) + field(t('s.garland'), select('garland', opts('garland', Object.keys(SEAS.garlands)), s.garland)) + '</div>' +
         seg('bar', t('s.bar'), SEAS.bars.map(function (b, i) { return [b, '', ' class="dot" data-bar="' + b + '" title="' + T('color', { n: i + 1 }) + '"']; }), s.bar) : '') + '<div>' + look + '</div>' +
         seg('amount', t('s.amount'), [1, 2, 3].map(function (n) { return [n, t('s.amount.' + n)]; }), s.amount)) +
       part(t('s.greet'), t('s.text.p'), lang3('text', t('s.text'), s.text, false, 140) + '<div><span class="f-l">' + T('s.art') + '</span>' + photoHTML(s.art, 's.art.p') + '</div>') +
@@ -876,7 +930,7 @@
       var m = val(f, k + 'm'), max = new Date(Date.UTC(2028, +m, 0)).getUTCDate(), d = Math.min(+val(f, k + 'd'), m === '02' ? 28 : max);
       out[k] = m + '-' + (d < 10 ? '0' : '') + d;
     });
-    if (s.custom) { out.name = read3(f, 'name'); ['look', 'fall', 'garland', 'bar'].forEach(function (k) { out[k] = f.elements[k].value; }); }
+    if (s.custom) { out.name = read3(f, 'name'); ['look', 'fall', 'scene', 'garland', 'bar'].forEach(function (k) { out[k] = f.elements[k].value; }); }
     out.art = (storedSeason(s) || {}).art || '';
     return { s: s, out: out };
   }
@@ -1031,6 +1085,7 @@
     var h = location.hash.slice(1) || 'platos', p = h.split('/'), v = VIEWS.indexOf(p[0]) > -1 ? p[0] : 'platos', id = p[1] ? decodeURIComponent(p[1]) : '', same = here === h;
     here = h;
     if (v === 'platos') id ? viewDish(id) : viewDishes();
+    else if (v === 'inicio') viewHome();
     else if (v === 'carta') viewCarta();
     else if (v === 'calendario') p[2] ? viewIdea(id, decodeURIComponent(p[2])) : id ? viewDate(id) : viewCalendar();
     else if (v === 'fechas') id ? viewSeason(id) : viewSeasons();
@@ -1054,6 +1109,7 @@
 
   document.addEventListener('input', function (e) {
     var f = e.target.closest('form[data-form]');
+    if (e.target.id === 'i-q') { homeQ = e.target.value; $('#i-list').innerHTML = homeRows(homeIds(), ''); return; }
     if (e.target.id === 'd-q') { flt.q = e.target.value; $('#d-list').innerHTML = dishRows(); return; }
     if (!f || !$('.shell') || /^c-/.test(e.target.name)) return;
     if (f.getAttribute('data-form') !== 'team') dirty = true;
@@ -1065,6 +1121,7 @@
   });
   document.addEventListener('change', function (e) {
     var el = e.target;
+    if (el.id === 'i-c') { homeC = el.value; $('#i-list').innerHTML = homeRows(homeIds(), ''); return; }
     if (el.id === 'd-c') { flt.c = el.value; $('#d-list').innerHTML = dishRows(); return; }
     if (el.id === 'photo') {
       var file = el.files && el.files[0], err = $('#photo-e');
@@ -1130,6 +1187,7 @@
     if (act === 'photo-rm') { picked = 'none'; dirty = true; $('#photo-box').innerHTML = photoBox(''); $('#photo-l').textContent = t('d.photo.set'); el.hidden = true; return; }
     if (act === 'peek-x') { $('#peek').close(); $('#peek').innerHTML = ''; try { localStorage.removeItem(DRAFT); } catch (x) {} return; }
 
+    if (/^i-/.test(act)) return homeAct(act, el);
     if (act === 'd-f') { flt.s = el.getAttribute('data-s'); $$('[data-act="d-f"]').forEach(function (b) { b.setAttribute('aria-pressed', b === el); }); $('#d-list').innerHTML = dishRows(); return; }
     if (act === 'out') {
       var x = dish(id), away = x.avail === 'today' || x.avail === 'long';

@@ -9,7 +9,7 @@
   var STORE = 'tinjo-lang';
   var $ = function (s, root) { return (root || document).querySelector(s); };
   var $$ = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
-  var reduceMotion = document.documentElement.classList.contains('calm'); /* set in the head, only for ?motion=0 */
+  var reduceMotion = document.documentElement.classList.contains('calm'); /* js/motion.js: the visitor asked for less */
 
   /* ---------- Language ---------- */
   var lang = 'es';
@@ -386,29 +386,107 @@
     });
   }
 
-  /* ---------- The four dishes follow the menu: price, sold out, taken off (then a spare one takes the place) ---------- */
-  var featured = $$('[data-dish]'), wasPrice = {};
-  featured.forEach(function (li) { var p = $('.price', li); wasPrice[li.getAttribute('data-dish')] = p.getAttribute('data-price'); });
+  /* ---------- The four dishes: the ones chosen in admin.html (Inicio), or the house's four ----------
+     They follow the menu: name, photograph, price, sold out. One that leaves the menu gives its place to a spare one.
+     The menu itself is fetched only when the page needs a dish, or a change, that is not written in index.html. */
+  var plates = $('.plates'), house = $$('[data-dish]').map(function (li) {
+    var img = $('img', li), p = $('.price', li);
+    return { li: li, ids: li.getAttribute('data-dish').split(' '), name: $('strong', li).getAttribute('data-i18n'), src: img.getAttribute('src'), set: img.getAttribute('srcset'), price: +p.getAttribute('data-price'), from: p.hasAttribute('data-from') };
+  });
+  var SIZES = { 1: '(max-width: 720px) 46vw, 42vw', 4: '(max-width: 720px) 46vw, 58vw' }, LAND = {
+    cn: ['China', 'China', '中国'], jp: ['Japón', 'Japan', '日本'], th: ['Tailandia', 'Thailand', '泰国'], in: ['India', 'India', '印度'], kr: ['Corea', 'Korea', '韩国'],
+    vn: ['Vietnam', 'Vietnam', '越南'], ph: ['Filipinas', 'Philippines', '菲律宾'], id: ['Indonesia', 'Indonesia', '印度尼西亚'], cr: ['Costa Rica', 'Costa Rica', '哥斯达黎加']
+  };
+  var menuAsked = 0, others = {};
+  function askMenu() { /* menu-data.js and menu-marks.js, once */
+    if (menuAsked) return;
+    menuAsked = 2;
+    var me = $('script[src*="js/main.js"]').getAttribute('src');
+    ['menu-data.js', 'menu-marks.js'].forEach(function (f) {
+      var s = document.createElement('script');
+      s.src = me.replace('main.js', f);
+      s.onload = s.onerror = function () { if (!--menuAsked) { menuAsked = -1; renderFeatured(); } };
+      document.head.appendChild(s);
+    });
+  }
+  function say(o) { return o ? o[lang] || o.es || '' : ''; }
+  function houseOf(id) { return house.filter(function (h) { return h.ids.indexOf(id) > -1; })[0]; }
+  function photo(img, src, set, slot) {
+    img.sizes = SIZES[slot] || '(max-width: 720px) 46vw, 30vw';
+    if ((img.getAttribute('srcset') || '') !== set) { if (set) img.srcset = set; else img.removeAttribute('srcset'); }
+    if (img.getAttribute('src') !== src) img.src = src;
+  }
+  function photoSet(src) { /* the house's photographs come in a second, sharper size */
+    var m = /^assets\/menu\/dish\/([\w-]+\.webp)$/.exec(src);
+    return m ? src + ' 720w, assets/menu/dish-l/' + m[1] + ' 1100w' : '';
+  }
+  function setPrice(p, n, from) {
+    p.setAttribute('data-price', n);
+    p.textContent = n === Infinity ? '' : from ? t('dishes.from', { p: money(n) }) : money(n);
+  }
+  function lowest(v) {
+    var list = (v || []).map(function (x) { return x.p; }).filter(function (x) { return typeof x === 'number'; });
+    return { n: Math.min.apply(null, list), from: list.some(function (x) { return x !== list[0]; }) };
+  }
   function renderFeatured() {
-    if (!LIVE || !featured.length) return;
-    var rows = {}, day = LIVE.today(), shown = 0;
+    if (!LIVE || !plates) return;
+    var rows = {}, day = LIVE.today(), home = LIVE.data.settings.home, menu = null, items = {}, first = {}, slot = 0, used = [];
     LIVE.data.dishes.forEach(function (r) { rows[r.id] = r; });
-    featured.forEach(function (li) {
-      var key = li.getAttribute('data-dish'), ids = key.split(' '), p = $('.price', li), min = Infinity, gone = 0, out = 0;
-      ids.forEach(function (id, i) { /* the first id gives the price; the dish leaves the page only when all of them are gone */
-        var r = rows[id];
-        if (!r) return;
-        if (r.hidden) gone++;
-        else if (r.sold_out || (r.sold_out_until && r.sold_out_until >= day)) out++;
-        if (i === 0) ((r.data && r.data.v) || []).forEach(function (v) { if (typeof v.p === 'number') min = Math.min(min, v.p); });
-      });
-      var price = min === Infinity ? wasPrice[key] : min;
-      li.hidden = gone === ids.length;
-      li.classList.toggle('is-out', out === ids.length);
-      if (!li.hidden && shown >= 4) li.hidden = true;
-      if (!li.hidden) li.setAttribute('data-slot', ++shown); else li.removeAttribute('data-slot');
-      p.setAttribute('data-price', price);
-      p.textContent = p.hasAttribute('data-from') ? t('dishes.from', { p: money(price) }) : money(price);
+    var picks = (home && Array.isArray(home.dishes) ? home.dishes : []).filter(function (x) { return typeof x === 'string'; }).slice(0, 4);
+    if (picks.some(function (id) { return !houseOf(id); }) || house.some(function (h) { return h.ids.some(function (id) { return rows[id] && rows[id].data; }); })) {
+      if (menuAsked !== -1) { askMenu(); if (picks.length) return; } /* drawn once, when the menu is here */
+    }
+    if (window.TINJO_MENU && window.TINJO_MENU_MARKS) {
+      menu = LIVE.mergeMenu(window.TINJO_MENU, window.TINJO_MENU_MARKS);
+      menu.menu.items.forEach(function (it) { items[it.id] = it; });
+      window.TINJO_MENU.items.forEach(function (it) { first[it.id] = it; });
+    }
+    function away(r) { return !!r && (r.sold_out || (!!r.sold_out_until && r.sold_out_until >= day)); }
+
+    function fromHouse(h, id) {
+      var alive = h.ids.filter(function (x) { return !(rows[x] && rows[x].hidden); }), main = alive.indexOf(id) > -1 ? id : alive[0];
+      if (!alive.length) return null;
+      var r = rows[main], d = r && r.data, b = first[main], name = $('strong', h.li), low = lowest(d && d.v), img = LIVE.safeImg(d && d.img);
+      var renamed = d && b && d.n && d.n.es && d.n.es !== b.n.es, newPhoto = img && b && img !== b.img;
+      name.textContent = renamed ? say(d.n) : t(h.name);
+      photo($('img', h.li), newPhoto ? img : h.src, newPhoto ? photoSet(img) : h.set, slot + 1);
+      setPrice($('.price', h.li), low.n === Infinity ? h.price : low.n, low.n === Infinity ? h.from : low.from);
+      h.li.classList.toggle('is-out', alive.every(function (x) { return away(rows[x]); }));
+      return h.li;
+    }
+    function fromMenu(id) {
+      var it = items[id], src = it && LIVE.safeImg(it.img), low = it && lowest(it.v), li = others[id], land;
+      if (!src) return null;
+      if (!li) {
+        li = others[id] = document.createElement('li');
+        li.className = 'plate';
+        li.innerHTML = '<img width="1100" height="1100" alt="" loading="lazy" decoding="async"><p class="plate-name"><strong></strong><span></span></p><span class="price"></span>';
+      }
+      land = ((menu.marks[id] || '').split(' ').filter(function (m) { return LAND[m]; })[0]) || '';
+      photo($('img', li), src, photoSet(src), slot + 1);
+      $('strong', li).textContent = say(it.n);
+      $('.plate-name span', li).textContent = land ? LAND[land][{ en: 1, zh: 2 }[lang] || 0] : '';
+      setPrice($('.price', li), low.n, low.from);
+      li.classList.toggle('is-out', it.out);
+      return li;
+    }
+    function put(id, at) {
+      var h = houseOf(id), li;
+      if (h && used.indexOf(h.li) > -1) return false;
+      slot = at;
+      li = h ? fromHouse(h, id) : fromMenu(id);
+      if (!li || used.indexOf(li) > -1) return false;
+      used[at] = li; li.setAttribute('data-slot', at + 1); li.hidden = false;
+      return true;
+    }
+    picks.forEach(put);
+    var spare = house.map(function (h) { return h.ids[0]; });
+    for (var n = 0; n < 4; n++) while (!used[n] && spare.length) put(spare.shift(), n); /* a dish that left the menu: a spare one takes its very place */
+    used = used.filter(Boolean);
+    used.forEach(function (li, i) { if (plates.children[i] !== li) plates.insertBefore(li, plates.children[i] || null); });
+    $$('.plate', plates).forEach(function (li) {
+      if (used.indexOf(li) > -1) return;
+      if (li.hasAttribute('data-dish')) { li.hidden = true; li.removeAttribute('data-slot'); } else li.remove();
     });
   }
   if (LIVE) LIVE.on(function () { renderFeatured(); renderStatus(); });

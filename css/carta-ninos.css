@@ -1,0 +1,91 @@
+/* Tin Jo — the children's menus (js/carta-ninos.js): one Letter page, 816 x 1056.
+   The drawing is one SVG under everything; the words lie on top, each in its own box.
+   Flat colours, plain boxes and outlined letters only: carta-pdf.js draws nothing else. */
+@font-face { font-family: "KD Text"; font-weight: 600; font-display: block; src: url(https://fonts.gstatic.com/s/baloo2/v23/wXK0E3kTposypRydzVT08TS3JnAmtdjEyqpv.ttf) format("truetype"); }
+@font-face { font-family: "KD Text"; font-weight: 800; font-display: block; src: url(https://fonts.gstatic.com/s/baloo2/v23/wXK0E3kTposypRydzVT08TS3JnAmtdiayqpv.ttf) format("truetype"); }
+@font-face { font-family: "KD Puff"; font-weight: 700; font-display: block; src: url(https://fonts.gstatic.com/s/dynapuff/v9/z7N5dRvsZDIVHbYPMhZJ3HQ83UaSu4uhr7-ZFeoYkgAr1x8RS_Ep6Yg.ttf) format("truetype"); }
+@font-face { font-family: "KD Cherry"; font-weight: 400; font-display: block; src: url(https://fonts.gstatic.com/s/cherrybombone/v11/y83DW4od1h6KlV3c6JJhRhGOdhrKDA.ttf) format("truetype"); }
+@font-face { font-family: "KD Hand"; font-weight: 900; font-display: block; src: url(https://fonts.gstatic.com/s/grandstander/v20/ga6fawtA-GpSsTWrnNHPCSIMZhhKpFjyNZIQD_a5D3g.ttf) format("truetype"); }
+@font-face { font-family: "KD Zh"; font-weight: 400; font-display: block; src: url(https://fonts.gstatic.com/s/zcoolkuaile/v22/tssqApdaRQokwFjFJjvM6h2Wpg.ttf) format("truetype"); }
+
+.kd { --x: "KD Text", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; --zh: "KD Zh", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+.sheet.kd { --w: 816px; --h: 1056px; width: 816px; height: 1056px; padding: 0; overflow: hidden; background: #fff; color: #54291B; font-family: var(--x); font-size: 15px; font-weight: 600; line-height: 1.2; }
+.kd h1, .kd h2, .kd h3, .kd p { margin: 0; padding: 0; }
+.kd b { font-weight: 800; }
+.kd-art { position: absolute; left: 0; top: 0; width: 816px; height: 1056px; }
+.kd-b { position: absolute; }
+.kd-c { text-align: center; text-wrap: balance; }
+.kd-line { display: inline-block; height: 3px; border-radius: 2px; background: currentColor; }
+.kd-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.kd-row b { flex: none; white-space: nowrap; }
+.kd-seal { position: absolute; }
+.kd-seal.is-ink { background: #1E1E1E; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; mask-mode: luminance; }
+.kd-extra { font-size: 15px; line-height: 1.3; }
+
+/* the tiger */
+.kd-tigre { --t: "KD Puff"; }
+.kd-tigre.is-zh { --t: var(--zh); }
+.kd-shout p { font: 700 27px/1 var(--t); color: #FFF3DA; }
+.kd-shout h1 { margin-top: 4px; font: 700 62px/1.04 var(--t); color: #FFD23F; -webkit-text-stroke: 11px #54291B; paint-order: stroke fill; stroke-linejoin: round; }
+.kd-shout .kd-line { background: #FFF3DA; }
+.kd-king { font-size: 13px; line-height: 1.12; font-weight: 800; }
+.kd-dish { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.kd-dish h2 { font: 700 26px/1.1 var(--t); color: #FFF3DA; }
+.kd-dish p { font-size: 17px; color: #FFF3DA; }
+.kd-tag { padding: 3px 12px 1px; border-radius: 20px; background: #FFD23F; color: #54291B; font-size: 21px; line-height: 1.24; white-space: nowrap; }
+.kd-pick { font-size: 16px; font-weight: 800; color: #FFD23F; }
+.kd-name { font-size: 14.5px; line-height: 1.06; color: #FFF3DA; }
+.kd-tigre h3 { font: 700 19px/1.2 var(--t); color: #FFD23F; }
+.kd-tigre .kd-row { font-size: 14.5px; line-height: 1.24; color: #FFF3DA; }
+.kd-abc { font-size: 17px; font-weight: 800; line-height: 1.25; }
+.kd-game { font-size: 16px; font-weight: 800; color: #FFF3DA; }
+.kd-fine { font-size: 11.5px; color: #FFE3D3; }
+.kd-key { font-size: 10.5px; line-height: 1.12; }
+.kd-more { display: flex; justify-content: center; gap: 26px; font-size: 15px; color: #FFF3DA; }
+.kd-more b { color: #FFD23F; }
+.kd-tigre.is-zh h1, .kd-tigre.is-zh h2, .kd-tigre.is-zh h3, .kd-tigre.is-zh .kd-shout p { font-weight: 400; }
+
+/* the friends in their lunch box */
+.kd-amigos { --t: "KD Cherry"; }
+.kd-amigos.is-zh { --t: var(--zh); }
+.kd-title h1 { font: 400 66px/.98 var(--t); color: #E8505B; -webkit-text-stroke: 13px #fff; paint-order: stroke fill; text-wrap: balance; }
+.kd-amigos.is-zh h1 { max-width: 320px; font-size: 70px; line-height: .92; }
+.kd-title p { margin-top: 9px !important; font-size: 16px; line-height: 1.16; font-weight: 800; text-wrap: balance; }
+.kd-title .is-hunt { margin-top: 3px !important; color: #C8405F; }
+.kd-amigos .kd-pick { color: #C8405F; font-size: 16.5px; }
+.kd-amigos .kd-name { color: #54291B; font-size: 15.5px; line-height: 1.06; font-weight: 800; }
+.kd-amigos h3 { font: 400 23px/1.2 var(--t); color: #C8405F; }
+.kd-amigos .kd-row { font-size: 15.5px; line-height: 1.16; }
+.kd-plate h2 { font: 400 27px/1.12 var(--t); color: #2F7A3D; }
+.kd-plate p { font-size: 15.5px; font-weight: 800; }
+.kd-cost { font-size: 22px; font-weight: 800; line-height: 1.5; }
+.kd-tagname { font-size: 16.5px; font-weight: 800; }
+.kd-hi { font-size: 15.5px; font-weight: 800; }
+.kd-thanks { font: 400 20px/1.1 var(--t); color: #C8405F; }
+.kd-hey { font-size: 15px; font-weight: 800; }
+.kd-land { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+.kd-land .flag { width: 21px; height: 14px; }
+.kd-amigos .kd-fine { color: #7A4A3C; }
+.kd-amigos .kd-more { color: #54291B; }
+
+/* the house to colour in: black lines, little ink */
+.kd-casa { --t: "KD Hand"; color: #1E1E1E !important; }
+.kd-casa.is-zh { --t: var(--zh); }
+.kd-sign h1 { font: 900 62px/1.12 var(--t); color: #fff; -webkit-text-stroke: 6px #1E1E1E; paint-order: stroke fill; white-space: nowrap; }
+.kd-sub { font: 900 18px/1.26 var(--t); }
+.kd-me { font-size: 16.5px; font-weight: 800; }
+.kd-door h2 { font: 900 24px/1.1 var(--t); }
+.kd-door .is-top b { font-size: 21px; }
+.kd-door .is-pick { margin-top: 7px; font-size: 16px; font-weight: 800; }
+.kd-door .is-note { margin-top: 5px; font-size: 15.5px; }
+.kd-door h3 { margin-top: 11px; font: 900 20px/1.2 var(--t); }
+.kd-door .kd-row { font-size: 15.5px; line-height: 1.32; }
+.kd-opts { display: flex; flex-wrap: wrap; gap: 1px 16px; }
+.kd-opt { display: flex; align-items: center; gap: 6px; font-size: 15.5px; line-height: 1.32; }
+.kd-tick { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; border-radius: 4px; background: #1E1E1E; vertical-align: -2px; }
+.kd-tick i { width: 11px; height: 11px; border-radius: 2px; background: #fff; }
+.kd-ask { font-size: 14.5px; font-weight: 800; }
+.kd-ask.is-right { display: flex; justify-content: flex-end; gap: 18px; }
+.kd-ask span { white-space: nowrap; }
+.kd-casa .kd-fine { color: #1E1E1E; }
+.kd-casa.is-zh h1, .kd-casa.is-zh h2, .kd-casa.is-zh h3, .kd-casa.is-zh .kd-sub { font-weight: 400; }

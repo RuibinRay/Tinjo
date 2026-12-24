@@ -1,0 +1,131 @@
+/* Tin Jo — the "Lujo" menu (js/carta-lujo.js): ink paintings on ivory rice paper, or in gold on night-blue paper.
+   Each page has a painting on its outer edge and one column of words beside it.
+   carta-pdf.js draws flat colours, pictures, brushwork (.lx-ink), SVG lines and text: no borders, shadows or gradients here. */
+
+@font-face { font-family: "LX Display"; font-weight: 500; font-display: block; src: url(https://fonts.gstatic.com/s/bodonimoda/v28/aFT67PxzY382XsXX63LUYL6GYFcan6NJrKp-pPvfJMShrpsGFUt8oXzawIA.ttf) format("truetype"); }
+@font-face { font-family: "LX Title"; font-weight: 500; font-display: block; src: url(https://fonts.gstatic.com/s/bodonimoda/v28/aFT67PxzY382XsXX63LUYL6GYFcan6NJrKp-hPjfJMShrpsGFUt8oXzawIA.ttf) format("truetype"); }
+@font-face { font-family: "LX Name"; font-weight: 500; font-display: block; src: url(https://fonts.gstatic.com/s/bodonimoda/v28/aFT67PxzY382XsXX63LUYL6GYFcan6NJrKp-VPjfJMShrpsGFUt8oXzawIA.ttf) format("truetype"); }
+@font-face { font-family: "LX Text"; font-weight: 400; font-display: block; src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9qfjOCX1hbuyalUrK49dLac06G1ZGsZBtoBCzBDXXD9JVF438weI_ADA.ttf) format("truetype"); }
+@font-face { font-family: "LX Slant"; font-weight: 400; font-display: block; src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9kfjOCX1hbuyalUrK439vogqC9yFZCYg7oRZaLP4obnf7fTXglsMwoT-ZA.ttf) format("truetype"); }
+
+.lx {
+  --paper: #F6F0E4; --ink: #231D19; --soft: #63584C; --brush: #1F1B18; --gold: #A5813E; --note: #86662A; --leaf-gold: #C29A50; --title: #84161A; --seal: #9A1F1A; --pepper: #A3271A; --leaf: #3C6B42;
+  --lx-display: "LX Display", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --lx-title: "LX Title", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --lx-name: "LX Name", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --lx-text: "LX Text", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --lx-slant: "LX Slant", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  font-family: var(--lx-text); font-weight: 400; font-size: 15.5px; line-height: 1.34; color: var(--ink); font-variant-ligatures: none;
+}
+.lx.is-night { --paper: #14182A; --ink: #F2EAD9; --soft: #BDB4A2; --brush: #D3B06C; --gold: #B8954F; --note: #CDAE6E; --leaf-gold: #D3B06C; --title: #E6C782; --seal: #B23227; --pepper: #F07A5C; --leaf: #8FC08A; }
+.sheet.lx { padding: 0; background: var(--paper); color: var(--ink); font-size: 15.5px; line-height: 1.34; }
+.lx-paper { position: absolute; left: 0; top: 0; width: 832px; height: 1209px; }
+.lx-frame { position: absolute; left: 0; top: 0; width: 832px; height: 1209px; color: var(--gold); }
+
+/* the paintings, the brush and the seal */
+.lx-ink { position: absolute; display: none; background-color: var(--brush); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; mask-mode: luminance; }
+@supports (mask-mode: luminance) { .lx-ink { display: block; } }
+.lx-ink.is-gold { background-color: var(--leaf-gold); }
+.lx-ink.is-seal { background-color: var(--seal); }
+.lx-mark { position: absolute; color: var(--brush); }
+.lx-brush { display: block; overflow: visible; }
+.lx-knot { flex: none; width: 24px; height: 24px; color: var(--gold); }
+
+/* the signs */
+.lx .ic { width: .92em; height: .92em; vertical-align: -.08em; }
+.lx .is-hot { color: var(--pepper); }
+.lx .is-veg { color: var(--leaf); }
+.lx .is-wine { color: var(--gold); }
+
+/* a page of dishes: 512 of words, the rest for the painting */
+.lx-body { position: absolute; top: 76px; width: 512px; }
+.is-r .lx-body, .is-r .lx-foot { left: 64px; }
+.is-l .lx-body, .is-l .lx-foot { left: 256px; }
+.lx-c { padding-bottom: 20px; }
+.lx-c h2 { font-family: var(--lx-title); font-weight: 500; text-transform: uppercase; letter-spacing: .035em; line-height: 1.04; color: var(--title); text-wrap: balance; }
+.lx-c h2.is-l { font-size: 56px; }
+.lx-c h2.is-m { font-size: 42px; }
+.lx-c h2.is-s { font-size: 34px; }
+.lx-alt { display: flex; align-items: center; gap: 13px; margin-top: 9px; color: var(--gold); }
+.lx-alt span { flex: none; color: var(--note); max-width: 400px; font-family: var(--lx-name); font-weight: 500; font-size: 11.5px; line-height: 1.3; letter-spacing: .26em; text-transform: uppercase; }
+.lx-alt i { flex: 1 1 0; height: 1px; background: var(--gold); }
+.lx-say { margin-top: 9px; font-family: var(--lx-slant); font-size: 16.5px; line-height: 1.36; color: var(--soft); text-wrap: pretty; }
+.lx-c.is-small { padding-bottom: 14px; }
+.lx-c.is-small h2 { font-size: 27px; }
+.lx-c.is-again { padding-bottom: 16px; }
+.lx-c.is-again h2 { font-family: var(--lx-slant); font-weight: 400; font-size: 20px; letter-spacing: 0; text-transform: none; color: var(--note); }
+
+.lx-it { padding-bottom: 14px; }
+.lx-h { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+.lx-n { font-family: var(--lx-name); font-weight: 500; font-size: 18.5px; line-height: 1.24; letter-spacing: .004em; text-wrap: pretty; }
+.lx-n .ic { margin-left: 5px; }
+.lx-gf { font-family: var(--lx-slant); font-weight: 400; font-size: 13.5px; color: var(--note); margin-left: 6px; }
+.lx-tag { font-family: var(--lx-slant); font-weight: 400; font-size: 14px; color: var(--note); margin-left: 7px; }
+.lx-p { flex: none; font-family: var(--lx-name); font-weight: 500; font-size: 17px; line-height: 1.24; white-space: nowrap; }
+.lx-p i { font-family: var(--lx-slant); font-weight: 400; font-style: normal; font-size: 14.5px; color: var(--soft); margin-right: 8px; }
+.lx-d { max-width: 440px; margin-top: 1px; color: var(--soft); text-wrap: pretty; }
+.lx-v { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 3px; }
+.lx-v span { white-space: nowrap; }
+.lx-v b { font-family: var(--lx-name); font-weight: 500; font-size: 15px; margin-left: 5px; }
+.lx-v i { font-family: var(--lx-slant); font-style: normal; color: var(--soft); }
+.lx-w { margin-top: 2px; font-family: var(--lx-slant); font-size: 14px; line-height: 1.3; color: var(--note); }
+.lx-w .ic { margin-right: 6px; }
+.lx-w em { font-style: normal; }
+.keep { white-space: nowrap; }
+
+/* a list of names only (beers, soft drinks), the wine table, a note of the house */
+.lx-run { font-family: var(--lx-name); font-weight: 500; font-size: 17.5px; line-height: 1.5; }
+.lx-run span { white-space: nowrap; }
+.lx-run em { font-style: normal; color: var(--gold); }
+.lx-t { flex: none; width: 70px; text-align: right; }
+.lx-t.lx-p { font-size: 16px; }
+.lx-th { font-family: var(--lx-slant); font-size: 14px; color: var(--soft); white-space: nowrap; }
+.lx-r { display: flex; align-items: baseline; }
+.lx-cel { flex: 1 1 0; min-width: 0; padding-right: 10px; }
+.lx-r .lx-n { font-size: 17px; }
+.lx-note { display: flex; gap: 14px; }
+.lx-note p { font-family: var(--lx-slant); line-height: 1.42; color: var(--soft); max-width: 460px; text-wrap: pretty; }
+
+.lx-foot { position: absolute; width: 512px; bottom: 54px; display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; font-size: 12.5px; line-height: 1.36; color: var(--soft); }
+.lx-key { display: inline-block; margin-right: 13px; white-space: nowrap; }
+.lx-key .ic, .lx-key .lx-gf { margin: 0 4px 0 0; }
+.lx-foot b { font-family: var(--lx-name); font-weight: 500; font-size: 18px; line-height: 1; color: var(--note); }
+
+/* the cover */
+.lx-cov { position: absolute; left: 64px; top: 82px; width: 420px; }
+.lx-cov h1 { font-family: var(--lx-display); font-weight: 500; font-size: 104px; line-height: .98; letter-spacing: .03em; text-transform: uppercase; color: var(--title); }
+.lx-cov .lx-alt { width: 236px; margin-top: 20px; }
+.lx-sub { width: 262px; margin-top: 14px; font-family: var(--lx-slant); font-size: 20px; line-height: 1.36; text-wrap: balance; }
+
+/* the opening of each part: a landscape and a verse */
+.lx-open-t { position: absolute; left: 64px; top: 84px; width: 560px; }
+.lx-open-t h2 { font-family: var(--lx-display); font-weight: 500; font-size: 88px; line-height: 1; letter-spacing: .025em; text-transform: uppercase; color: var(--title); text-wrap: balance; }
+.lx-open-t h2.is-one { font-size: 78px; }
+.lx-open-t .lx-alt { width: 300px; margin-top: 18px; }
+.lx-open-p { width: 330px; margin-top: 14px; font-family: var(--lx-slant); font-size: 19px; line-height: 1.38; text-wrap: pretty; }
+.lx-verse { width: 330px; margin-top: 16px; font-family: var(--lx-slant); font-size: 17px; line-height: 1.38; color: var(--note); text-wrap: pretty; }
+.lx-verse span { font-size: 14.5px; color: var(--soft); }
+
+/* the welcome and the index */
+.lx-hi { position: absolute; left: 64px; top: 82px; width: 366px; }
+.lx-hi h2 { font-family: var(--lx-title); font-weight: 500; font-size: 44px; line-height: 1.06; letter-spacing: .03em; text-transform: uppercase; color: var(--title); }
+.lx-hi .lx-alt { margin-top: 14px; }
+.lx-letter { margin-top: 12px; font-size: 16px; line-height: 1.44; }
+.lx-letter p + p { margin-top: 9px; }
+.lx-sign { font-family: var(--lx-slant); color: var(--note); }
+.lx-toc { position: absolute; left: 64px; width: 704px; bottom: 74px; display: flex; gap: 30px; }
+.lx-toc div { flex: 1 1 0; min-width: 0; }
+.lx-toc h3 { font-family: var(--lx-title); font-weight: 500; font-size: 17px; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; color: var(--title); padding-bottom: 8px; }
+.lx-toc ol { margin: 0; padding: 0; list-style: none; }
+.lx-toc li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 2px; font-size: 14.5px; line-height: 1.24; }
+.lx-toc li b { font-family: var(--lx-name); font-weight: 500; font-size: 13.5px; color: var(--note); }
+
+/* the last page */
+.lx-back-a, .lx-back-b { position: absolute; left: 0; width: 832px; text-align: center; }
+.lx-back-a { top: 566px; font-family: var(--lx-name); font-weight: 500; font-size: 20px; line-height: 1.62; }
+.lx-back-b { top: 722px; font-family: var(--lx-slant); font-size: 21px; color: var(--title); }
+.lx-works { position: absolute; left: 96px; width: 640px; bottom: 82px; text-align: center; font-size: 13px; line-height: 1.4; color: var(--soft); }
+.lx-works h3 { font-family: var(--lx-title); font-weight: 500; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--title); }
+.lx-works p { margin-top: 3px; font-family: var(--lx-slant); font-size: 14px; }
+.lx-works ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 34px; text-align: left; }
+.lx-works span { font-family: var(--lx-slant); }

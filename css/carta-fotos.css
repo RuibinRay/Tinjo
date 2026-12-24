@@ -1,0 +1,138 @@
+/* Tin Jo — the "Con fotos" menu (js/carta-fotos.js): the colours are those of the house front.
+   Flat colours, rounded boxes, pictures and text only: carta-pdf.js draws nothing else. */
+@font-face { font-family: "FT Title"; font-weight: 800; font-display: block; src: url(https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y9U6as8bTXq_nANBjzKo3IeZx8z6up5BeSl5jBNz_19PpZJMnuECpwUxJBOm_OJWiaaD30YfKfjZZoLvZvlyM0.ttf) format("truetype"); }
+
+.ft { --wall: #F5B729; --shade: #DD9F1D; --wood: #5B2F17; --dark: #3B1B0B; --board: #FFF8E7; --text: #4A2A16; --soft: #7A5A40; --pink: #C8405F; --say: #4A2A16;
+  --t: "FT Title", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; --x: "TJ Text", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text); font-family: var(--x); font-size: 14px; line-height: 1.34; }
+.sheet.ft { position: relative; overflow: hidden; background: var(--wall); }
+.ft.is-veg { --wall: #A9CD52; --shade: #8FB43B; --say: #2C4A12; }
+.ft.is-bar { --wall: #1B4A7D; --shade: #133863; --say: #FFF1CE; }
+.ft p, .ft h1, .ft h2, .ft h3, .ft ol { margin: 0; padding: 0; }
+.ft .keep { white-space: nowrap; }
+
+/* the house */
+.ft-roof, .ft-eave, .ft-shade, .ft-lights, .ft-mural, .ft-sky { position: absolute; left: 0; width: 832px; }
+.ft-roof { top: 0; height: 112px; }
+.ft-eave { top: 112px; height: 24px; }
+.ft-shade { top: 136px; height: 9px; background: var(--shade); }
+.ft-lights { top: 145px; height: 20px; }
+.ft-top { position: absolute; left: 28px; top: 0; width: 776px; height: 112px; display: flex; align-items: center; justify-content: space-between; gap: 28px; color: #fff; }
+.ft-top h2 { font: 800 50px/1 var(--t); letter-spacing: -.015em; text-wrap: balance; }
+.ft-top h2.is-m { font-size: 40px; }
+.ft-top h2.is-s { font-size: 32px; line-height: 1.06; }
+.ft-top h2 span { font: 600 16px/1 var(--x); letter-spacing: 0; margin-left: 12px; white-space: nowrap; }
+.ft-top p { flex: 0 1 324px; font-size: 14.5px; line-height: 1.36; font-weight: 600; text-wrap: pretty; }
+.ft-body { position: absolute; left: 28.5px; top: 164px; width: 775px; }
+.ft-row { display: flex; gap: 14px; }
+.ft-plank { display: flex; align-items: center; gap: 18px; height: 60px; padding-bottom: 8px; }
+.ft-plank h3 { flex: none; max-width: 520px; padding: 8px 18px 10px; border-radius: 6px; background: var(--wood); color: #FFE9B8; font: 800 26px/1.05 var(--t); letter-spacing: -.01em; }
+.ft-plank p { font-size: 14px; line-height: 1.32; font-weight: 600; color: var(--say); text-wrap: pretty; }
+
+/* a dish: its window, the sill and the board with the words */
+.ft-card { position: relative; flex: none; }
+.ft-win { position: relative; padding: 7px 7px 0; border-radius: 6px 6px 0 0; background: var(--wood); }
+.ft-win img { object-fit: cover; border-radius: 3px 3px 0 0; }
+.ft-none { display: flex; align-items: center; justify-content: center; background: #F6DFA6; }
+.ft-sill { position: relative; left: -5px; height: 9px; border-radius: 2px; background: var(--dark); }
+.ft-txt { padding: 10px 13px 12px; border-radius: 0 0 10px 10px; background: var(--board); }
+.is-wide { display: flex; }
+.is-wide .ft-txt { display: flex; flex-direction: column; justify-content: center; padding: 14px 18px 16px 22px; border-radius: 0 10px 10px 0; font-size: 15.5px; }
+.ft-price { position: absolute; left: 14px; bottom: 9px; padding: 4px 10px 5px; border-radius: 7px; background: var(--pink); color: #fff; font: 800 18px/1.1 var(--t); white-space: nowrap; }
+.ft-price i { font: 600 13px/1 var(--x); }
+.is-wide .ft-price { font-size: 23px; padding: 5px 12px 6px; }
+.ft-flag { position: absolute; right: 13px; top: 13px; padding: 2px; border-radius: 3px; background: #fff; }
+.ft-flag svg { width: 26px; height: 17.3px; }
+.ft-n { font: 800 17px/1.14 var(--t); letter-spacing: -.005em; color: var(--dark); text-wrap: pretty; }
+.is-wide .ft-n { font-size: 24px; }
+.ft-d { margin-top: 4px !important; font-size: 1em; text-wrap: pretty; }
+.is-wide .ft-d { margin-top: 7px !important; }
+.ft-d.is-soft, .ft-w { font-size: .93em; color: var(--soft); }
+.ft-tags { margin-top: 4px !important; }
+.ft-tag { display: inline-block; margin-right: 6px; padding: 1px 7px 2px; border-radius: 5px; background: #F2DDA4; color: var(--dark); font: 600 12px/1.25 var(--x); }
+.ft-v { margin-top: 5px; }
+.ft-v p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
+.ft-v p span { flex: 1 1 auto; }
+.ft-v b { font: 800 14.5px/1.35 var(--t); color: var(--pink); white-space: nowrap; }
+.ft-v i { font: 400 12.5px/1 var(--x); color: var(--soft); }
+.is-wide .ft-v b { font-size: 17px; }
+.ft-v.is-pair p { flex-wrap: nowrap; gap: 6px; }
+.ft-v.is-pair p b, .ft-v.is-pair p i { flex: 0 0 56px; text-align: right; }
+.is-wide .ft-v.is-pair p b, .is-wide .ft-v.is-pair p i { flex-basis: 66px; }
+.ft-w { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px !important; }
+.ft .ic { flex: none; display: inline-block; width: 15px; height: 15px; vertical-align: -2px; }
+.ft .ft-n .ic { width: 16px; height: 16px; margin-left: 4px; }
+.ft .is-hot { color: #D8303A; }
+.ft .is-veg.ic, .ft .is-leaf { color: #3B8C2C; }
+.ft .is-wine { color: #A92C4A; }
+.ft-gf { display: inline-block; margin-left: 5px; padding: 1px 5px 2px; border-radius: 4px; background: #1B8E93; color: #fff; font: 600 10.5px/1.2 var(--x); vertical-align: 2px; }
+
+/* sections of only words */
+.ft-board { flex: none; padding: 7px; border-radius: 8px; background: var(--wood); }
+.ft-board > div { padding: 12px 18px 14px; border-radius: 4px; background: var(--board); }
+.ft-mini { padding-bottom: 6px !important; font: 800 21px/1.1 var(--t); color: var(--pink); }
+.ft-part + .ft-part { padding-top: 14px; }
+.ft-l { padding: 5px 0; }
+.ft-l.is-row { display: flex; align-items: baseline; gap: 10px; }
+.ft-l.is-row > div { flex: 1 1 auto; }
+.ft-l .ft-n { font-size: 16px; }
+.ft-l .ft-d { margin-top: 1px !important; font-size: 13px; color: var(--soft); }
+.ft-l.is-row > p { flex: 0 0 62px; text-align: right; font: 800 15px/1.2 var(--t); color: var(--pink); white-space: nowrap; }
+.ft-l.is-row > p.is-one { flex-basis: auto; }
+.ft-l.is-row > p i { margin-right: 6px; font: 400 13px/1 var(--x); color: var(--soft); }
+.ft-l.is-top { padding: 0; }
+.ft-l.is-top > p { font: 600 12.5px/1.2 var(--x); color: var(--soft); }
+.ft-run { font: 600 15px/1.6 var(--x); color: var(--dark); }
+.ft-run i { font-weight: 400; font-size: 13px; color: var(--soft); }
+.ft-run em { font-style: normal; color: var(--pink); }
+.ft-note { width: 775px; display: flex; align-items: center; padding: 11px 20px 13px; border-radius: 10px; background: #1B8E93; }
+.ft-note p { font-size: 15px; line-height: 1.38; font-weight: 600; color: #fff; text-wrap: pretty; }
+
+/* foot */
+.ft-foot { position: absolute; left: 28px; bottom: 15px; width: 776px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; color: #fff; font-size: 12px; line-height: 1.32; }
+.ft-foot b { flex: none; width: 34px; height: 30px; border-radius: 9px; background: #FFF1C4; color: #0E5488; font: 800 17px/28px var(--t); text-align: center; }
+.ft-key { display: inline-block; margin-right: 14px; white-space: nowrap; }
+.ft-key .ic { width: 14px; height: 14px; margin-right: 4px; }
+.ft-key .ft-gf { margin: 0 5px 0 0; vertical-align: 1px; }
+.ft-foot .is-hot { color: #FF7A72; } .ft-foot .is-veg.ic { color: #A6E07A; } .ft-foot .is-wine { color: #FFC2D0; }
+
+/* cover, contents, back */
+.ft-sky { top: 0; height: 1209px; }
+.ft-seal { position: absolute; left: 56px; top: 58px; width: 104px; height: auto; }
+.ft-hello { position: absolute; left: 186px; top: 50px; width: 600px; color: #0E4A78; }
+.ft-hello h1 { font: 800 82px/.94 var(--t); letter-spacing: -.03em; text-wrap: balance; }
+.ft-hello p { margin: 22px 0 0 4px !important; font: 600 22px/1.2 var(--x); }
+.ft-sign { position: absolute; left: 338px; top: 690px; width: 156px; padding: 7px 6px 8px !important; border-radius: 6px; background: #F0813A; color: #fff; font: 800 15px/1.12 var(--t); text-align: center; }
+.ft-pane { position: absolute; }
+.ft-ed { position: absolute; left: 0; bottom: 15px; width: 832px; text-align: center; font: 600 15px/1.2 var(--x); color: #fff; }
+.ft-index .ft-row { align-items: stretch; }
+.ft-index .ft-card { display: flex; flex-direction: column; }
+.ft-toc { flex: 1; padding: 14px 16px 16px; }
+.ft-toc h3 { padding-bottom: 6px !important; font: 800 24px/1.1 var(--t); color: var(--pink); }
+.ft-toc li { display: flex; justify-content: space-between; gap: 10px; padding: 3.5px 0; font-weight: 600; font-size: 14px; line-height: 1.25; }
+.ft-toc li b { font: 800 15px/1.2 var(--t); color: var(--pink); }
+.ft-read { flex: none; margin-top: 14px; }
+.ft-read > div { padding: 12px 14px 13px; }
+.ft-k { font-weight: 600; font-size: 14px; line-height: 1.75; white-space: nowrap; }
+.ft-k .ic, .ft-k .ft-gf { margin: 0 7px 0 0; }
+.ft-lands { display: flex; flex-wrap: wrap; margin-top: 3px; }
+.ft-lands .ft-k { width: 50%; font-size: 13px; line-height: 1.9; }
+.ft-read .flag { display: inline-block; width: 24px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.ft-tell { margin-top: 18px; justify-content: center; }
+.ft-photo { position: absolute; left: 0; top: 0; width: 832px; height: 556px; object-fit: cover; }
+.ft-bye { position: absolute; left: 96px; top: 640px; width: 640px; text-align: center; }
+.ft-bye img { width: 112px; height: auto; margin: 0 auto 18px; }
+.ft-bye h2 { padding-bottom: 14px !important; font: 800 46px/1.02 var(--t); letter-spacing: -.02em; color: var(--dark); }
+.ft-bye p { font: 600 19px/1.5 var(--x); color: var(--dark); }
+
+/* the children's plate */
+.ft-kids { width: 775px; display: flex; align-items: center; gap: 26px; padding: 0 28px 0 24px; border-radius: 14px; background: #FFF8E7; }
+.ft-kids > svg { flex: none; }
+.ft-kids-t { flex: 1; }
+.ft-kids h3 { display: flex; align-items: center; gap: 14px; font: 800 30px/1.05 var(--t); color: var(--pink); }
+.ft-kids h3 .ft-price { position: static; font-size: 20px; }
+.ft-kids-t > div { display: flex; gap: 34px; margin-top: 8px; }
+.ft-kids .ft-d { margin-top: 2px !important; font-size: 14.5px; }
+.ft-kids .ft-n { font-size: 16px; }
+.ft-veg { margin-top: 8px !important; font-weight: 600; color: #2F6B22; }
+.ft-veg .ic { margin-right: 6px; }

@@ -142,15 +142,23 @@
     });
   };
 
+  function grab(url, as, left) { /* a weak connection drops a file now and then: each one gets three tries */
+    left = left == null ? 2 : left;
+    return fetch(url).then(function (r) { if (r.ok) return r[as](); var e = new Error(r.status + ' ' + url); e.gone = r.status >= 400 && r.status < 500; throw e; }).catch(function (e) {
+      if (!left || e.gone) throw e;
+      return new Promise(function (ok) { setTimeout(ok, left > 1 ? 350 : 1200); }).then(function () { return grab(url, as, left - 1); });
+    });
+  }
+
   var kept = {}; // fonts already fetched in this visit
   function loadFont(f) {
-    if (!kept[f.url]) kept[f.url] = fetch(f.url).then(function (r) { if (!r.ok) throw new Error('font ' + r.status); return r.arrayBuffer(); }).catch(function (e) { delete kept[f.url]; throw e; });
+    if (!kept[f.url]) kept[f.url] = grab(f.url, 'arrayBuffer').catch(function (e) { delete kept[f.url]; throw e; });
     return kept[f.url].then(function (b) { return new Font(b, f.name, f.flags || 32); });
   }
 
   /* ---------- pictures ---------- */
   function picture(src) {
-    return fetch(src).then(function (r) { if (!r.ok) throw new Error('img ' + r.status); return r.blob(); }).then(function (b) {
+    return grab(src, 'blob').then(function (b) {
       var url = URL.createObjectURL(b), im = new Image();
       return new Promise(function (ok, no) {
         im.onload = function () { ok({ im: im, end: function () { URL.revokeObjectURL(url); } }); };
@@ -167,6 +175,14 @@
     free(c);
     var head = '/Type/XObject/Subtype/Image/Width ' + w + '/Height ' + h + '/BitsPerComponent 8';
     return pdf.pack(head + '/ColorSpace/DeviceGray', a).then(function (m) { return pdf.pack(head + '/ColorSpace/DeviceRGB/SMask ' + m + ' 0 R', rgb); });
+  }
+  function jpegSize(b) { /* read from the header of the file */
+    for (var i = 2; i < b.length;) {
+      if (b[i] !== 255) { i++; continue; }
+      var m = b[i + 1]; if (m > 191 && m < 208 && m !== 196 && m !== 200 && m !== 204) return [b[i + 7] << 8 | b[i + 8], b[i + 5] << 8 | b[i + 6], b[i + 9]];
+      i += 2 + (b[i + 2] << 8 | b[i + 3]);
+    }
+    throw new Error('jpeg');
   }
   function color(s) { var m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null; var p = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat); return p.length > 3 && p[3] === 0 ? null : p; }
   function rgb(p) { return n(p[0] / 255) + ' ' + n(p[1] / 255) + ' ' + n(p[2] / 255); }
@@ -186,6 +202,86 @@
       P(x, y + a[1]) + 'l ' + P(x, y + a[1] * (1 - K), x + a[0] * (1 - K), y, x + a[0], y) + 'c h ';
   }
 
+  /* ---------- drawings: their lines and curves are written as they are, so they print sharp at any size ---------- */
+  function curves(d) { /* an SVG path with only moves, lines and cubic curves left, in PDF words */
+    var i = 0, out = [], x = 0, y = 0, sx = 0, sy = 0, px = 0, py = 0, cmd = '', was = '';
+    function skip() { while (i < d.length && /[\s,]/.test(d[i])) i++; }
+    function num() { skip(); var m = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/i.exec(d.slice(i, i + 32)); if (!m) { i = d.length; return 0; } i += m[0].length; return +m[0]; }
+    function flag() { skip(); return +d[i++]; } /* the two switches of an arc may come glued to what follows */
+    function put() { var a = Array.prototype.slice.call(arguments), op = a.pop(); out.push(a.map(n).join(' ') + ' ' + op); }
+    function to(a, b, c, e, u, v) { put(a, b, c, e, u, v, 'c'); x = u; y = v; }
+    function quad(a, b, u, v) { to(x + (a - x) * 2 / 3, y + (b - y) * 2 / 3, u + (a - u) * 2 / 3, v + (b - v) * 2 / 3, u, v); }
+    function arc(rx, ry, turn, big, way, u, v) {
+      rx = Math.abs(rx); ry = Math.abs(ry); if (!rx || !ry || (x === u && y === v)) { put(u, v, 'l'); x = u; y = v; return; }
+      var f = turn * Math.PI / 180, co = Math.cos(f), si = Math.sin(f), dx = (x - u) / 2, dy = (y - v) / 2, a = co * dx + si * dy, b = co * dy - si * dx, l = a * a / rx / rx + b * b / ry / ry;
+      if (l > 1) { rx *= Math.sqrt(l); ry *= Math.sqrt(l); }
+      var q = (big === way ? -1 : 1) * Math.sqrt(Math.max(0, (rx * rx * ry * ry - rx * rx * b * b - ry * ry * a * a) / (rx * rx * b * b + ry * ry * a * a))), ca = q * rx * b / ry, cb = -q * ry * a / rx;
+      var cx = co * ca - si * cb + (x + u) / 2, cy = si * ca + co * cb + (y + v) / 2, t0 = Math.atan2((b - cb) / ry, (a - ca) / rx), t1 = Math.atan2((-b - cb) / ry, (-a - ca) / rx), dt = t1 - t0;
+      if (way && dt < 0) dt += 2 * Math.PI; if (!way && dt > 0) dt -= 2 * Math.PI;
+      var k = Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-6) || 1, s = dt / k, h = 4 / 3 * Math.tan(s / 4), j, at = function (p, q2) { return [cx + co * rx * p - si * ry * q2, cy + si * rx * p + co * ry * q2]; };
+      for (j = 0; j < k; j++) { var g = t0 + j * s, e = g + s, A = at(Math.cos(g) - h * Math.sin(g), Math.sin(g) + h * Math.cos(g)), B = at(Math.cos(e) + h * Math.sin(e), Math.sin(e) - h * Math.cos(e)), C = at(Math.cos(e), Math.sin(e)); to(A[0], A[1], B[0], B[1], C[0], C[1]); }
+      x = u; y = v;
+    }
+    while (true) {
+      skip(); if (i >= d.length) break;
+      if (/[a-z]/i.test(d[i])) cmd = d[i++]; else if (cmd === 'M') cmd = 'L'; else if (cmd === 'm') cmd = 'l';
+      var r = cmd > 'Z', C = cmd.toUpperCase(), ox = r ? x : 0, oy = r ? y : 0, a, b, c, e;
+      if (C === 'Z') { out.push('h'); x = sx; y = sy; }
+      else if (C === 'M') { x = sx = ox + num(); y = sy = oy + num(); put(x, y, 'm'); }
+      else if (C === 'L') { x = ox + num(); y = oy + num(); put(x, y, 'l'); }
+      else if (C === 'H') { x = ox + num(); put(x, y, 'l'); }
+      else if (C === 'V') { y = oy + num(); put(x, y, 'l'); }
+      else if (C === 'C') { a = ox + num(); b = oy + num(); px = ox + num(); py = oy + num(); c = ox + num(); e = oy + num(); to(a, b, px, py, c, e); }
+      else if (C === 'S') { a = /[CS]/i.test(was) ? 2 * x - px : x; b = /[CS]/i.test(was) ? 2 * y - py : y; px = ox + num(); py = oy + num(); c = ox + num(); e = oy + num(); to(a, b, px, py, c, e); }
+      else if (C === 'Q') { px = ox + num(); py = oy + num(); c = ox + num(); e = oy + num(); quad(px, py, c, e); }
+      else if (C === 'T') { px = /[QT]/i.test(was) ? 2 * x - px : x; py = /[QT]/i.test(was) ? 2 * y - py : y; c = ox + num(); e = oy + num(); quad(px, py, c, e); }
+      else if (C === 'A') { a = num(); b = num(); c = num(); e = flag(); var w = flag(); arc(a, b, c, e, w, ox + num(), oy + num()); }
+      else break;
+      was = cmd;
+    }
+    return out.join(' ') + ' ';
+  }
+  function outline(e, tag) { /* one shape of a drawing as a path */
+    var g = function (k) { return parseFloat(e.getAttribute(k)) || 0; }, x, y, w, h, r, q, K = .5523;
+    if (tag === 'path') return curves(e.getAttribute('d') || '');
+    if (tag === 'line') return [g('x1'), g('y1')].map(n).join(' ') + ' m ' + [g('x2'), g('y2')].map(n).join(' ') + ' l ';
+    if (tag === 'polyline' || tag === 'polygon') return curves('M' + e.getAttribute('points') + (tag === 'polygon' ? 'Z' : ''));
+    if (tag === 'rect') {
+      x = g('x'); y = g('y'); w = g('width'); h = g('height'); r = Math.min(g('rx') || g('ry'), w / 2); q = Math.min(g('ry') || g('rx'), h / 2);
+      return curves('M' + (x + r) + ' ' + y + 'H' + (x + w - r) + (r ? 'A' + [r, q, 0, 0, 1, x + w, y + q].join(' ') : '') + 'V' + (y + h - q) + (r ? 'A' + [r, q, 0, 0, 1, x + w - r, y + h].join(' ') : '') + 'H' + (x + r) + (r ? 'A' + [r, q, 0, 0, 1, x, y + h - q].join(' ') : '') + 'V' + (y + q) + (r ? 'A' + [r, q, 0, 0, 1, x + r, y].join(' ') : '') + 'Z');
+    }
+    x = g('cx'); y = g('cy'); r = tag === 'circle' ? g('r') : g('rx'); q = tag === 'circle' ? r : g('ry');
+    var p = function () { return Array.prototype.map.call(arguments, n).join(' ') + ' '; };
+    return p(x + r, y) + 'm ' + p(x + r, y + q * K, x + r * K, y + q, x, y + q) + 'c ' + p(x - r * K, y + q, x - r, y + q * K, x - r, y) + 'c ' + p(x - r, y - q * K, x - r * K, y - q, x, y - q) + 'c ' + p(x + r * K, y - q, x + r, y - q * K, x + r, y) + 'c h ';
+  }
+  var SHAPE = /^(path|circle|ellipse|rect|line|polyline|polygon)$/, QUIET = /^(title|desc|metadata)$/;
+  function drawable(e) { /* flat colours and plain shapes only; anything else goes in as a picture */
+    return Array.prototype.every.call(e.children, function (c) {
+      var tag = c.tagName.toLowerCase(); if (QUIET.test(tag)) return true;
+      if (tag !== 'g' && !SHAPE.test(tag)) return false;
+      var s = getComputedStyle(c);
+      if (/url/.test(s.fill + s.stroke) || (s.clipPath && s.clipPath !== 'none') || (s.filter && s.filter !== 'none') || (s.maskImage && s.maskImage !== 'none')) return false;
+      return tag !== 'g' || drawable(c);
+    });
+  }
+  function drawing(e, x, y, w, h, states) {
+    var out = ['q ' + n(x) + ' ' + n(y) + ' ' + n(w) + ' ' + n(h) + ' re W n\n'];
+    (function go(node, seen) {
+      Array.prototype.forEach.call(node.children, function (c) {
+        var tag = c.tagName.toLowerCase(), s = getComputedStyle(c); if (QUIET.test(tag) || s.display === 'none' || s.visibility === 'hidden') return;
+        var a = seen * parseFloat(s.opacity); if (tag === 'g') return go(c, a);
+        var f = s.fill === 'none' ? null : color(s.fill), l = s.stroke === 'none' ? null : color(s.stroke), wide = parseFloat(s.strokeWidth) || 0, m = c.getCTM();
+        if (!wide) l = null; if (!m || (!f && !l) || !a) return;
+        var fa = f ? a * parseFloat(s.fillOpacity) * (f.length > 3 ? f[3] : 1) : 1, la = l ? a * parseFloat(s.strokeOpacity) * (l.length > 3 ? l[3] : 1) : 1, key = 'A' + Math.round(fa * 100) + '_' + Math.round(la * 100);
+        var dash = s.strokeDasharray && s.strokeDasharray !== 'none' ? '[' + s.strokeDasharray.split(/[ ,]+/).map(parseFloat).map(n).join(' ') + '] ' + n(parseFloat(s.strokeDashoffset) || 0) + ' d ' : '';
+        if (key !== 'A100_100') states[key] = '<</ca ' + n(fa) + '/CA ' + n(la) + '>>';
+        out.push('q ' + [m.a, m.b, m.c, m.d, m.e + x, m.f + y].map(function (v) { return String(Math.round(v * 1e5) / 1e5); }).join(' ') + ' cm ' + (key !== 'A100_100' ? '/' + key + ' gs ' : '') + (f ? rgb(f) + ' rg ' : '') +
+          (l ? rgb(l) + ' RG ' + n(wide) + ' w ' + ({ round: 1, square: 2 }[s.strokeLinecap] || 0) + ' J ' + ({ round: 1, bevel: 2 }[s.strokeLinejoin] || 0) + ' j ' + dash : '') + outline(c, tag) + (f ? (l ? 'B' : 'f') + (s.fillRule === 'evenodd' ? '*' : '') : 'S') + ' Q\n');
+      });
+    })(e, 1);
+    return out.join('') + 'Q\n';
+  }
+
   /* Safari rounds the place of every letter to whole pixels, which prints as uneven words.
      There the first letter of a line gives its place and the text's own measure gives the rest. */
   var rounds = null, pen = null;
@@ -203,7 +299,7 @@
   }
 
   /* ---------- one sheet ---------- */
-  function Job(o) { this.o = o; this.pdf = new File(); this.imgs = {}; this.names = []; this.asc = {}; this.links = []; }
+  function Job(o) { this.o = o; this.pdf = new File(); this.imgs = {}; this.inks = {}; this.names = []; this.asc = {}; this.links = []; this.states = {}; }
   Job.prototype.image = function (key, make) { /* the same picture is stored once */
     var self = this;
     if (!this.imgs[key]) this.imgs[key] = make().then(function (id) { self.names.push('/I' + id + ' ' + id + ' 0 R'); return id; });
@@ -239,7 +335,22 @@
         });
       }).then(function (id) { return place(id, x, y, w, h); }, function () { if (o.onMiss) o.onMiss(src); return ''; }));
     }
+    function drawInk(e, x, y, w, h, bg, cs) { /* brushwork: a grey picture (white = ink) through which the colour of the box shows; stored once, whatever its size, colour or page */
+      var src = e.getAttribute('data-ink'), a = parseFloat(cs.opacity), key = '';
+      if (!bg || !a || w < 1 || h < 1) return;
+      if (o.dpi < 180 && !/-m\.jpg$/.test(src)) src = src.replace(/\.jpg$/, '-m.jpg');
+      if (a < 1) { key = 'A' + Math.round(a * 100) + '_100'; self.states[key] = '<</ca ' + n(a) + '/CA 1>>'; }
+      if (!self.inks[src]) self.inks[src] = grab(src, 'arrayBuffer').then(function (r) {
+        var b = new Uint8Array(r), z = jpegSize(b); if (z[2] !== 1) throw new Error('not grey');
+        return self.pdf.add('/Type/XObject/Subtype/Image/Width ' + z[0] + '/Height ' + z[1] + '/ColorSpace/DeviceGray/BitsPerComponent 8/Filter/DCTDecode', b);
+      });
+      hold(self.image('ink ' + src + rgb(bg), function () {
+        return self.inks[src].then(function (m) { return self.pdf.add('/Type/XObject/Subtype/Image/Width 1/Height 1/ColorSpace/DeviceRGB/BitsPerComponent 8/SMask ' + m + ' 0 R', new Uint8Array(bg.slice(0, 3))); });
+      }).then(function (id) { return key ? 'q /' + key + ' gs ' + place(id, x, y, w, h) + 'Q\n' : place(id, x, y, w, h); }, function () { if (o.onMiss) o.onMiss(src); return ''; }));
+    }
     function drawSvg(e, x, y, w, h, cs) {
+      if (w < .5 || h < .5) return;
+      if (drawable(e)) return put(drawing(e, x, y, w, h, self.states));
       var c = e.cloneNode(true), k = 8; c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', w * k); c.setAttribute('height', h * k); c.setAttribute('color', cs.color); c.style.color = cs.color;
       var code = new XMLSerializer().serializeToString(c);
       hold(self.image(code, function () {
@@ -259,11 +370,13 @@
       var col = color(cs.color), size = parseFloat(cs.fontSize), up = cs.textTransform === 'uppercase', r = document.createRange(), i = 0, run = null, first = o.fonts[cs.fontWeight + cs.fontFamily.split(',')[0].replace(/["']/g, '')], heavy = +cs.fontWeight >= 600;
       var asc = self.top(cs) * size, crc = node.parentNode.className === 'crc';
       var exact = roundsLetters(), face = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, gap = parseFloat(cs.letterSpacing) || 0, line = null;
+      var edge = parseFloat(cs.webkitTextStrokeWidth) || 0, rim = edge ? color(cs.webkitTextStrokeColor) : null, under = '', over = ''; /* outlined letters: the edge goes first and the letters on top (paint-order: stroke fill) */
       if (crc) put('/Span <</ActualText <FEFF20A1>>> BDC\n');
       function end() {
         if (!run) return;
-        var fat = run.f.fake && heavy;
-        put('BT /F' + run.f.id + ' ' + n(size) + ' Tf ' + rgb(col) + ' rg ' + (fat ? rgb(col) + ' RG ' + n(size * .02) + ' w 2 Tr ' : '0 Tr ') + '1 0 0 -1 ' + n(run.x) + ' ' + n(run.y) + ' Tm [' + run.a.join('') + '] TJ ET\n');
+        var fat = run.f.fake && heavy ? size * (+cs.fontWeight >= 800 ? .045 : .02) : 0, ink = 'BT /F' + run.f.id + ' ' + n(size) + ' Tf ', words = '1 0 0 -1 ' + n(run.x) + ' ' + n(run.y) + ' Tm [' + run.a.join('') + '] TJ ET\n';
+        if (rim) under += ink + rgb(rim) + ' RG ' + n(edge + fat) + ' w 1 j 1 Tr ' + words;
+        over += ink + rgb(col) + ' rg ' + (fat ? rgb(col) + ' RG ' + n(fat) + ' w 1 j 2 Tr ' : '0 Tr ') + words;
         run = null;
       }
       while (i < s.length) {
@@ -289,6 +402,7 @@
         run.next = (Math.abs(shift) > .5 ? x : run.next) + f.adv(f.gid(cp)) * size;
       }
       end();
+      put((under ? '/Artifact BMC\n' + under + 'EMC\n' : '') + over);
       if (crc) { /* the two strokes of ₡, as .crc::after draws them */
         var z = node.parentNode.getBoundingClientRect(), zx = z.left - box.left, zy = z.top - box.top + .1 * size, zh = .98 * size, bar = function (a, c) { return n(zx + a * z.width) + ' ' + n(zy + .98 * zh) + ' m ' + n(zx + c * z.width) + ' ' + n(zy + .02 * zh) + ' l S\n'; };
         put(rgb(col) + ' RG ' + n(.07 * z.width) + ' w ' + bar(.3, .54) + bar(.52, .76) + 'EMC\n');
@@ -297,7 +411,15 @@
     function walk(e) {
       var cs = getComputedStyle(e);
       if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      var turn = e !== el && /^matrix\(([^)]+)\)$/.exec(cs.transform), m = turn && turn[1].split(',').map(parseFloat);
+      if (m && (m[1] || m[2] || m[0] < 0)) { /* a tilted piece: written straight, inside a turned space */
+        var was = e.style.transform, o = cs.transformOrigin.split(' ').map(parseFloat); e.style.transform = 'none';
+        var at = e.getBoundingClientRect(), ox = at.left - box.left + o[0], oy = at.top - box.top + o[1];
+        put('q ' + [m[0], m[1], m[2], m[3], m[4] + ox - m[0] * ox - m[2] * oy, m[5] + oy - m[1] * ox - m[3] * oy].map(function (v) { return String(Math.round(v * 1e5) / 1e5); }).join(' ') + ' cm\n');
+        walk(e); put('Q\n'); e.style.transform = was; return;
+      }
       var b = e.getBoundingClientRect(), x = b.left - box.left, y = b.top - box.top, w = b.width, h = b.height, bg = color(cs.backgroundColor), tag = e.tagName.toLowerCase();
+      if (e.hasAttribute('data-ink')) return drawInk(e, x, y, w, h, bg, cs);
       if (bg && w && h) put(rgb(bg) + ' rg ' + path(x, y, w, h, cs) + 'f\n');
       if (e.hasAttribute('data-goto')) links.push([x, y, w, h, +e.getAttribute('data-goto')]);
       if (tag === 'img') return drawImg(e, x, y, w, h, cs);
@@ -333,7 +455,7 @@
       var spare = all.filter(function (f) { return f.count; }), empty = all.filter(function (f) { return !f.count; });
       empty.forEach(function (f) { pdf.set(f.id, 'null'); });
       return Promise.all(spare.map(function (f) { return f.write(pdf, f.id); })).then(function () {
-        var tree = pdf.slot(), res = pdf.add('<</Font<<' + spare.map(function (f) { return '/F' + f.id + ' ' + f.id + ' 0 R'; }).join(' ') + '>>/XObject<<' + job.names.join(' ') + '>>>>');
+        var tree = pdf.slot(), res = pdf.add('<</Font<<' + spare.map(function (f) { return '/F' + f.id + ' ' + f.id + ' 0 R'; }).join(' ') + '>>/XObject<<' + job.names.join(' ') + '>>/ExtGState<<' + Object.keys(job.states).map(function (k) { return '/' + k + job.states[k]; }).join('') + '>>>>');
         var ids = pages.map(function () { return pdf.slot(); });
         pages.forEach(function (p, i) {
           var notes = p.links.filter(function (l) { return ids[l[4] - 1]; }).map(function (l) {

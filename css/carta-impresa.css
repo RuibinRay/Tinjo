@@ -51,7 +51,7 @@ img, svg { display: block; }
   --fs: 16px;
   position: relative; width: 832px; height: 1209px; overflow: hidden; padding: 22px 22px 0;
   background: var(--ground); color: var(--ivory); font-size: var(--fs); line-height: 1.34;
-  transform: scale(var(--z, 1)); transform-origin: 0 0; margin: 0 calc(832px * (var(--z, 1) - 1)) calc(1209px * (var(--z, 1) - 1)) 0;
+  transform: scale(var(--z, 1)); transform-origin: 0 0; margin: 0 calc(var(--w, 832px) * (var(--z, 1) - 1)) calc(var(--h, 1209px) * (var(--z, 1) - 1)) 0;
   break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-variant-ligatures: none;
 }
 .band { position: relative; display: flex; align-items: center; gap: 18px; width: 788px; height: 118px; padding: 0 22px 0 34px; overflow: hidden; background: var(--sand); color: var(--ink); border-radius: var(--r); }

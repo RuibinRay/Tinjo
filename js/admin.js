@@ -407,7 +407,7 @@
     return t('d.sum', { n: n, o: o, h: h });
   }
   function viewDishes() {
-    shell('platos', '<div class="head"><div><h1>' + T('d.h') + '</h1><p id="d-sum">' + esc(dishSum()) + '</p></div><div class="acts"><a class="btn" href="#carta">' + T('k.btn') + (cartaNews() ? pill(t('k.changed'), 'warn') : '') + '</a><a class="btn is-main" href="#platos/nuevo">' + T('d.add') + '</a></div></div>' +
+    shell('platos', '<div class="head"><div><h1>' + T('d.h') + '</h1><p id="d-sum">' + esc(dishSum()) + '</p></div><div class="acts"><a class="btn" href="#carta">' + T('k.btn') + (cartaOld() ? pill(t('k.changed'), 'warn') : '') + '</a><a class="btn is-main" href="#platos/nuevo">' + T('d.add') + '</a></div></div>' +
       '<div class="tools">' + field(t('d.search'), '<input type="search" id="d-q" value="' + esc(flt.q) + '" autocomplete="off">') + field(t('d.cat'), select('cat', catOptions(t('d.all')), flt.c, 'id="d-c"')) + '</div>' +
       '<div class="tabs" role="group" aria-label="' + T('d.show') + '">' + ['all', 'out', 'hidden', 'changed'].map(function (s) { return '<button type="button" data-act="d-f" data-s="' + s + '" aria-pressed="' + (flt.s === s) + '">' + T('d.f.' + s) + '</button>'; }).join('') + '</div>' +
       '<div class="panel" id="d-list">' + dishRows() + '</div>');
@@ -508,39 +508,50 @@
   }
 
   /* ---------- the printed carta: carta-impresa.html does the work, in a frame ---------- */
-  var KPDF = demo ? 'tinjo-pdf-demo' : 'tinjo-pdf', pdf = { lang: '', q: 'print', last: null, busy: false };
+  var KPDF = demo ? 'tinjo-pdf-demo' : 'tinjo-pdf', VERS = window.TINJO_VERSIONS, pdf = { v: '', lang: '', q: 'print', last: null, busy: false };
+  function cartaKids(v) { return VERS.some(function (x) { return x.id === v && x.kind === 'ninos'; }); }
   function cartaNow() { /* what the carta would print: name and prices of every dish */
     var o = {};
     allDishes().forEach(function (x) { if (!x.hidden && x.avail !== 'long') o[x.id] = [x.n.es, x.v.map(function (v) { return v.p == null ? '' : v.p; }).join('/'), [x.c, x.d && x.d.es, x.img && x.img.slice(-40), x.pf, x.badge || '', x.v.map(function (v) { return v.l && v.l.es; }).join('/')].join('|')]; });
     return o;
   }
-  function cartaWas() { try { return JSON.parse(localStorage.getItem(KPDF) || 'null'); } catch (e) { return null; } }
-  function cartaNews() { /* what changed since the last PDF made on this device */
-    var was = cartaWas(), now = cartaNow(), r = { added: [], gone: [], price: [], text: [] }; if (!was || !was.sig) return null;
+  function cartaMade() { /* the last PDF of each design made on this device; the first ones were all of the classic design */
+    try { var o = JSON.parse(localStorage.getItem(KPDF) || 'null') || {}; return o.made ? o : { v: '', made: o.sig ? { clasica: o } : {} }; } catch (e) { return { v: '', made: {} }; }
+  }
+  function cartaOld() { return Object.keys(cartaMade().made).some(cartaNews); }
+  function cartaNews(v) { /* what changed since the last PDF of this design */
+    var was = cartaMade().made[v], now = cartaNow(), kids = cartaKids(v), r = { added: [], gone: [], price: [], text: [] }; if (!was || !was.sig) return null;
     Object.keys(now).forEach(function (k) {
       var a = was.sig[k], b = now[k], n = L(dish(k).n);
-      if (!a) r.added.push(n); else if (a[1] !== b[1]) r.price.push(n); else if (a[0] !== b[0] || a[2] !== b[2]) r.text.push(n);
+      if (!a) { if (!kids || dish(k).c === 'carta-ninos') r.added.push(n); } else if (a[1] !== b[1]) r.price.push(n); else if (a[0] !== b[0] || a[2] !== b[2]) r.text.push(n);
     });
     Object.keys(was.sig).forEach(function (k) { if (!now[k]) r.gone.push(was.sig[k][0]); });
     return r.added.length + r.gone.length + r.price.length + r.text.length ? r : null;
   }
   function names(list) { return list.slice(0, 12).join(', ') + (list.length > 12 ? ' ' + t('k.more', { n: list.length - 12 }) : ''); }
   function cartaNotes() {
-    var was = cartaWas(), r = cartaNews(), out = [], long = allDishes().filter(function (x) { return x.avail === 'long'; }), raw = pdf.lang === 'es' ? [] : allDishes().filter(function (x) { return !x.hidden && x.avail !== 'long' && !x.n[pdf.lang]; });
+    var was = cartaMade().made[pdf.v], r = cartaNews(pdf.v), out = [], long = allDishes().filter(function (x) { return x.avail === 'long'; }), raw = pdf.lang === 'es' ? [] : allDishes().filter(function (x) { return !x.hidden && x.avail !== 'long' && !x.n[pdf.lang]; });
     var line = function (k, list) { if (list.length) out.push('<li><b>' + T(k) + '</b> ' + esc(names(list)) + '</li>'); };
     if (r) { line('k.added', r.added); line('k.gone', r.gone); line('k.price', r.price); line('k.text', r.text); }
     var h = '<p>' + (was ? T(r ? 'k.since' : 'k.same', { d: dateText(was.at) }) : T('k.first')) + '</p>' + (out.length ? '<ul class="plain">' + out.join('') + '</ul>' : '');
-    out = []; line('k.long', long.map(function (x) { return L(x.n); })); line('k.raw', raw.map(function (x) { return x.n.es; }));
+    out = []; if (!cartaKids(pdf.v)) line('k.long', long.map(function (x) { return L(x.n); })); line('k.raw', raw.map(function (x) { return x.n.es; }));
     return h + (out.length ? '<ul class="plain">' + out.join('') + '</ul>' : '');
   }
+  function cartaPick(kind) { /* the designs, each with a small picture of its pages */
+    return '<fieldset class="vers"><legend>' + T('k.' + kind) + '</legend><div class="vers-in is-' + kind + '">' + VERS.filter(function (v) { return v.kind === kind; }).map(function (v) {
+      return '<label><input type="radio" name="k-v" value="' + v.id + '"' + (v.id === pdf.v ? ' checked' : '') + '><span><img alt="" width="' + (kind === 'ninos' ? 269 : 484) + '" height="348" src="assets/menu/versiones/' + v.id + '.webp"><b>' + esc(L(v.n)) + '</b><small>' + esc(L(v.d)) + '</small></span></label>';
+    }).join('') + '</div></fieldset>';
+  }
+  function cartaLook() { return t(cartaKids(pdf.v) ? 'k.look.k' : 'k.look.p'); }
   function viewCarta() {
-    pdf.lang = pdf.lang || lang; pdf.last = null; pdf.busy = false;
-    shell('carta', head(t('k.h'), t('k.p')) + '<div class="panel">' +
+    var was = cartaMade().v;
+    pdf.v = pdf.v || (VERS.some(function (v) { return v.id === was; }) ? was : VERS[0].id); pdf.lang = pdf.lang || lang; pdf.last = null; pdf.busy = false;
+    shell('carta', head(t('k.h'), t('k.p')) + '<div class="panel">' + cartaPick('menu') + cartaPick('ninos') +
       part(t('k.lang'), '', seg('k-lang', t('k.lang'), LANGS.map(function (l) { return [l, t(l)]; }), pdf.lang)) +
-      part(t('k.q'), t('k.q.p'), seg('k-q', t('k.q'), [['print', t('k.q.print')], ['phone', t('k.q.phone')]], pdf.q)) +
+      '<div id="k-size"' + (cartaKids(pdf.v) ? ' hidden' : '') + '>' + part(t('k.q'), t('k.q.p'), seg('k-q', t('k.q'), [['print', t('k.q.print')], ['phone', t('k.q.phone')]], pdf.q)) + '</div>' +
       part(t('k.changes'), '', '<div id="k-notes">' + cartaNotes() + '</div>') +
       '<div class="carta-go"><button type="button" class="btn is-main" data-act="k-make">' + T('k.make') + '</button><p id="k-say" role="status"></p><div class="acts" id="k-done" hidden><button type="button" class="btn" data-act="k-save">' + T('k.save') + '</button><button type="button" class="btn" data-act="k-share" hidden>' + T('k.share') + '</button></div></div></div>' +
-      '<section class="panel"><div class="panel-h"><div><h2>' + T('k.look') + '</h2><p>' + T('k.look.p') + '</p></div></div><iframe class="carta-view" id="k-frame" title="' + T('k.look') + '" src="carta-impresa.html?embed=1&lang=' + pdf.lang + (demo ? '&demo=1' : '') + '"></iframe></section>');
+      '<section class="panel"><div class="panel-h"><div><h2>' + T('k.look') + '</h2><p id="k-look">' + esc(cartaLook()) + '</p></div></div><iframe class="carta-view" id="k-frame" title="' + T('k.look') + '" src="carta-impresa.html?embed=1&v=' + pdf.v + '&lang=' + pdf.lang + (demo ? '&demo=1' : '') + '"></iframe></section>');
   }
   function cartaPage() { /* the frame, once it is ready */
     var w = $('#k-frame').contentWindow, n = 0;
@@ -549,15 +560,17 @@
   function keepPdf(r) { var a = document.createElement('a'), u = URL.createObjectURL(r.blob); a.href = u; a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60e3); }
   function makeCarta(b) {
     if (pdf.busy) return;
-    var say = function (s) { var e = $('#k-say'); if (e) e.textContent = s; }, sig = cartaNow(), page;
-    pdf.busy = true; b.disabled = true; $('#k-done').hidden = true; say(t('k.wait'));
-    cartaPage().then(function (p) { page = p; return p.setLang(pdf.lang); }).then(function () {
+    var say = function (s) { var e = $('#k-say'); if (e) e.textContent = s; }, sig = cartaNow(), v = pdf.v, page, lock = function (on) { $$('[name^="k-"]').forEach(function (e) { e.disabled = on; }); };
+    pdf.busy = true; b.disabled = true; lock(true); $('#k-done').hidden = true; say(t('k.wait'));
+    cartaPage().then(function (p) { page = p; return p.setVersion(v); }).then(function () { return page.setLang(pdf.lang); }).then(function () {
       return page.make({ quality: pdf.q, onStep: function (i, n) { say(t('k.step', { i: Math.min(i + 1, n), n: n })); } });
     }).then(function (r) {
-      pdf.last = r; keepPdf(r); say(page.say(r));
-      try { localStorage.setItem(KPDF, JSON.stringify({ at: LIVE.today(), sig: sig })); } catch (e) {}
+      pdf.last = r; keepPdf(r); say(page.say(r, lang));
+      var m = cartaMade(), ids = page.report().ids, few = {}; if (ids) { ids.forEach(function (i) { if (sig[i]) few[i] = sig[i]; }); sig = few; }
+      m.v = v; m.made[v] = { at: LIVE.today(), sig: sig };
+      try { localStorage.setItem(KPDF, JSON.stringify(m)); } catch (e) {}
       if ($('#k-notes')) { $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = false; $('[data-act="k-share"]').hidden = !page.shareable(r); }
-    }, function () { say(t('k.bad')); }).then(function () { pdf.busy = false; b.disabled = false; });
+    }, function () { say(t('k.bad')); }).then(function () { pdf.busy = false; b.disabled = false; lock(false); });
   }
 
   /* ---------- the calendar and the post advisor ---------- */
@@ -1135,7 +1148,11 @@
     }
     if (/^c-/.test(el.name || '') || el.id === 'c-photo') return calChange(el);
     if (el.name === 'k-q') { pdf.q = el.value; return; }
-    if (el.name === 'k-lang') { pdf.lang = el.value; $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = true; return void cartaPage().then(function (p) { return p.setLang(pdf.lang); }, function () {}); }
+    if (el.name === 'k-v') {
+      pdf.v = el.value; pdf.last = null; $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = true; $('#k-say').textContent = ''; $('#k-size').hidden = cartaKids(pdf.v); $('#k-look').textContent = cartaLook();
+      return void cartaPage().then(function (p) { return p.setVersion(pdf.v); }, function () {});
+    }
+    if (el.name === 'k-lang') { pdf.lang = el.value; pdf.last = null; $('#k-say').textContent = ''; $('#k-notes').innerHTML = cartaNotes(); $('#k-done').hidden = true; return void cartaPage().then(function (p) { return p.setLang(pdf.lang); }, function () {}); }
     if (el.name === 'kind') $('#n-hours').hidden = el.value !== 'hours';
     if (el.name === 'c' && el.form.getAttribute('data-form') === 'dish') {
       var id = el.form.getAttribute('data-id'), o = afterOptions(id, el.value);

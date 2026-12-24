@@ -3,21 +3,23 @@
    plan in carta-impresa-data.js, measures every dish, decides how many pages each chapter needs, and
    puts the photographs of the house's best dishes next to their own words. carta-pdf.js turns the
    result into a PDF. admin.html uses this same page through window.TINJO_CARTA.
-   ?lang=es|en|zh   ?embed=1 (without the toolbar) */
+   That arrangement is the "Clásica" version. The others (carta-lujo.js, carta-fotos.js, carta-ninos.js) take
+   the dishes of today from here (KIT, below) and draw their own pages; carta-versiones.js names them all.
+   ?v=lujo|lujo-noche|fotos|clasica|ninos-tigre|ninos-amigos|ninos-colorear   ?lang=es|en|zh   ?embed=1 (without the toolbar) */
 (function () {
   'use strict';
 
   var BASE = window.TINJO_MENU, LIVE = window.TINJO_LIVE, PLAN = window.TINJO_PRINT, I18N = window.TINJO_MENU_I18N || {}, MARKS0 = window.TINJO_MENU_MARKS || {};
   var HTML_LANG = { es: 'es-CR', en: 'en', zh: 'zh-Hans' };
   var OWN = {
-    es: { welcome: '¡Bienvenidos al Tin Jo!', make: 'Crear PDF', again: 'Guardar otra vez', share: 'Compartir', open: 'Abrir', back: 'Tin Jo · la carta', title: 'Carta · Tin Jo', file: 'Carta', size: 'Calidad', print: 'Para imprimir', phone: 'Liviano, para WhatsApp',
-      hint: '{n} páginas, {d} platos y bebidas, {f} fotos. Con los precios de hoy.', step: 'Creando el PDF: página {i} de {n}…', fonts: 'Preparando las letras…', done: 'Listo: {n} páginas, {m} MB.', bad: 'No se pudo crear el PDF. Revise la conexión e intente de nuevo.', miss: ' Faltaron {k} fotos: revise la conexión y créelo de nuevo.',
+    es: { welcome: '¡Bienvenidos al Tin Jo!', make: 'Crear PDF', again: 'Guardar otra vez', share: 'Compartir', open: 'Abrir', back: 'Tin Jo · la carta', title: 'Carta · Tin Jo', file: 'Carta', size: 'Calidad', version: 'Versión', kids: 'Para niños, una página', whole: 'La carta completa', one: '1 página, tamaño carta. Con los precios de hoy.', kfile: 'Menu_de_ninos', ktitle: 'Menú de niños · Tin Jo', print: 'Para imprimir', phone: 'Liviano, para WhatsApp',
+      hint: '{n} páginas, {d} platos y bebidas, {f} fotos. Con los precios de hoy.', step: 'Creando el PDF: página {i} de {n}…', fonts: 'Preparando las letras…', done: 'Listo: {n} páginas, {m} MB.', done1: 'Listo: una página, {m} MB.', bad: 'No se pudo crear el PDF. Revise la conexión e intente de nuevo.', miss1: ' Faltó una foto: revise la conexión y créelo de nuevo.', miss: ' Faltaron {k} fotos: revise la conexión y créelo de nuevo.',
       stale: ' No se pudo consultar los cambios más recientes: revise la conexión y créelo de nuevo.', noprice: 'Donde no hay precio, consulte a su salonero.', wine: 'Vino sugerido', hot: 'Picante', veg: 'Vegetariano', egg: 'Huevo', fish: 'Salsa de pescado', cheese: 'Queso o yogurt', omit: 'Se puede pedir sin:', beer: 'Cerveza', 'new': 'Nuevo', chef: 'Recomendado', or: ' o ', nof: 'Página {p}' },
-    en: { welcome: 'Welcome to Tin Jo!', make: 'Make the PDF', again: 'Save again', share: 'Share', open: 'Open', back: 'Tin Jo · the menu', title: 'Menu · Tin Jo', file: 'Menu', size: 'Quality', print: 'For printing', phone: 'Light, for WhatsApp',
-      hint: '{n} pages, {d} dishes and drinks, {f} photos. With today’s prices.', step: 'Making the PDF: page {i} of {n}…', fonts: 'Preparing the lettering…', done: 'Done: {n} pages, {m} MB.', bad: 'The PDF could not be made. Check the connection and try again.', miss: ' {k} photos were missing: check the connection and make it again.',
+    en: { welcome: 'Welcome to Tin Jo!', make: 'Make the PDF', again: 'Save again', share: 'Share', open: 'Open', back: 'Tin Jo · the menu', title: 'Menu · Tin Jo', file: 'Menu', size: 'Quality', version: 'Version', kids: 'For children, one page', whole: 'The whole menu', one: '1 page, Letter size. With today’s prices.', kfile: 'Kids_menu', ktitle: 'Kids’ menu · Tin Jo', print: 'For printing', phone: 'Light, for WhatsApp',
+      hint: '{n} pages, {d} dishes and drinks, {f} photos. With today’s prices.', step: 'Making the PDF: page {i} of {n}…', fonts: 'Preparing the lettering…', done: 'Done: {n} pages, {m} MB.', done1: 'Done: one page, {m} MB.', bad: 'The PDF could not be made. Check the connection and try again.', miss1: ' One photo is missing: check the connection and make it again.', miss: ' {k} photos were missing: check the connection and make it again.',
       stale: ' The latest changes could not be read: check the connection and make it again.', noprice: 'Where no price is shown, please ask your server.', wine: 'Suggested wine', hot: 'Spicy', veg: 'Vegetarian', egg: 'Egg', fish: 'Fish sauce', cheese: 'Cheese or yogurt', omit: 'Can be made without:', beer: 'Beer', 'new': 'New', chef: 'Recommended', or: ' or ' },
-    zh: { welcome: '欢迎光临 Tin Jo！', make: '生成 PDF', again: '再次保存', share: '分享', open: '打开', back: 'Tin Jo · 菜单', title: '菜单 · Tin Jo', file: 'Menu', size: '质量', print: '打印用', phone: '小文件，适合 WhatsApp',
-      hint: '共 {n} 页，{d} 道菜品与饮料，{f} 张照片。价格为今日价格。', step: '正在生成 PDF：第 {i} 页，共 {n} 页…', fonts: '正在准备字体…', done: '完成：{n} 页，{m} MB。', bad: '无法生成 PDF，请检查网络后重试。', miss: ' 有 {k} 张照片未载入，请检查网络后重新生成。',
+    zh: { welcome: '欢迎光临 Tin Jo！', make: '生成 PDF', again: '再次保存', share: '分享', open: '打开', back: 'Tin Jo · 菜单', title: '菜单 · Tin Jo', file: 'Menu', size: '质量', version: '版本', kids: '儿童菜单，一页', whole: '完整菜单', one: '1 页，Letter 纸。价格为今日价格。', kfile: 'Kids_menu', ktitle: '儿童菜单 · Tin Jo', print: '打印用', phone: '小文件，适合 WhatsApp',
+      hint: '共 {n} 页，{d} 道菜品与饮料，{f} 张照片。价格为今日价格。', step: '正在生成 PDF：第 {i} 页，共 {n} 页…', fonts: '正在准备字体…', done: '完成：{n} 页，{m} MB。', done1: '完成：1 页，{m} MB。', bad: '无法生成 PDF，请检查网络后重试。', miss1: ' 有 1 张照片未载入，请检查网络后重新生成。', miss: ' 有 {k} 张照片未载入，请检查网络后重新生成。',
       stale: ' 未能读取最新更改，请检查网络后重新生成。', noprice: '未标价的饮品请向服务员询问。', wine: '推荐葡萄酒', hot: '辣', veg: '素食', egg: '鸡蛋', fish: '鱼露', cheese: '奶酪或酸奶', omit: '可以不加：', beer: '啤酒', 'new': '新品', chef: '推荐', or: ' / ' }
   };
   var G = 'https://fonts.gstatic.com/s/';
@@ -49,6 +51,7 @@
   function icon(k, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>'; }
 
   function near(s) { return s.replace(/Tin Jo/g, 'Tin\u00a0Jo').replace(/(\d) (g|ml|cl|kg)\b/g, '$1\u00a0$2'); } /* 230 g and the name of the house stay in one piece */
+  var DESIGNS = window.TINJO_DESIGNS || {}, VERSIONS = window.TINJO_VERSIONS || [], design = 'clasica', W = 832;
   function level(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
   /* ---------- the dishes of today ---------- */
@@ -196,6 +199,17 @@
     return pages;
   }
 
+  /* ---------- what the other versions need from here ---------- */
+  var KIT = {
+    get lang() { return lang; }, plan: PLAN, esc: esc, t: t, own: own, L: L, money: money, icon: icon, near: near, wines: wines, wineCols: wineCols, shot: shot, edition: edition,
+    cats: function () { return MENU.cats; }, cat: function (id) { return CATS[id]; }, items: function (c) { return MENU.items.filter(function (i) { return i.c === c; }); }, item: function (id) { return MENU.items.filter(function (i) { return i.id === id; })[0]; },
+    marks: function (it) { return MARKS[it.id] || ''; }, omit: function (id) { return PLAN.omit[id] || []; },
+    size: function (cls, width, list) { /* how tall each piece is in this design */
+      var m = $('#measure'), was = m.className; m.className = cls; m.style.cssText = 'width:' + width + 'px'; /* nothing left over from the design drawn before */ m.innerHTML = list.map(function (h) { return '<div>' + h + '</div>'; }).join('');
+      var r = $$('#measure > div').map(function (d) { return d.getBoundingClientRect().height; }); m.innerHTML = ''; m.className = was; return r;
+    }
+  };
+
   /* ---------- drawing a page ---------- */
   var S = {}; // the sizes of the sheet, read from the style sheet once
   function sizes() {
@@ -279,17 +293,26 @@
     });
     $$('img[data-pos]').forEach(function (i) { i.style.objectPosition = i.getAttribute('data-pos'); });
   }
-  function scale(z) { document.documentElement.style.setProperty('--z', z || Math.min(1, (document.documentElement.clientWidth - 16) / 832).toFixed(3)); }
+  function scale(z) { document.documentElement.style.setProperty('--z', z || Math.min(1, (document.documentElement.clientWidth - 16) / W).toFixed(3)); }
   function render() {
-    var root = document.documentElement; root.lang = HTML_LANG[lang]; document.title = own('title'); sizes(); scale(1);
-    if (lang === 'zh' && !$('#sc')) { var l = document.createElement('link'); l.id = 'sc'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap'; document.head.appendChild(l); }
+    var root = document.documentElement, D = DESIGNS[design]; root.lang = HTML_LANG[lang]; document.title = own(kids() ? 'ktitle' : 'title'); W = D ? D.w : 832; sizes(); scale(1);
+    var sc = D ? D.zhCss : 'Noto+Sans+SC:wght@400;700';
+    if (lang === 'zh' && !$('link[data-sc="' + sc + '"]')) { var l = document.createElement('link'); l.setAttribute('data-sc', sc); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + sc + '&display=swap'; document.head.appendChild(l); }
+    if (D) {
+      var made = D.draw(KIT); $('#hojas').innerHTML = made.html; $$('img[data-pos]').forEach(function (i) { i.style.objectPosition = i.getAttribute('data-pos'); });
+      report.pages = $$('.sheet').length; report.photos = made.photos || 0; report.ids = made.ids || null; return drawn();
+    }
     var seen = {}, list = PLAN.chapters.slice(), pages = [], toc = [];
     list.forEach(function (c) { c.cats.forEach(function (x) { seen[x] = 1; }); });
     MENU.cats.forEach(function (c) { if (!seen[c.id]) list.push({ cats: [c.id] }); }); /* a category the plan does not know yet */
     list.forEach(function (c) { var p = chapter(c); if (p.length) { toc.push({ n: title(c), p: pages.length + 2 }); pages = pages.concat(p); } });
     $('#hojas').innerHTML = coverHTML(toc) + pages.map(function (p, i) { return sheetHTML(p, i + 2); }).join('');
     settle();
-    report.pages = pages.length + 1; report.dishes = MENU.items.length; report.photos = pages.reduce(function (a, p) { return a + p.shown; }, 0);
+    report.ids = null; report.pages = pages.length + 1; report.photos = pages.reduce(function (a, p) { return a + p.shown; }, 0);
+    drawn();
+  }
+  function drawn() {
+    report.version = design; report.dishes = MENU.items.length;
     report.starred = MENU.items.filter(shot).length;
     report.unpriced = MENU.items.filter(function (i) { return i.v.every(function (v) { return v.p == null; }) && !(i.x || []).length; });
     report.untold = lang === 'es' ? [] : MENU.items.filter(function (i) { return LIVE && LIVE.data.dishes.some(function (r) { return r.id === i.id && r.data && r.data.n && !r.data.n[lang]; }); });
@@ -300,9 +323,23 @@
     if (!$('.tools')) return;
     $('#make').textContent = own('make'); $('#back').textContent = own('back'); $('#q-l').textContent = own('size');
     $('#q').options[0].textContent = own('print'); $('#q').options[1].textContent = own('phone');
-    if (!busy && !last) $('#hint').textContent = own('hint', { n: report.pages, d: report.dishes, f: report.photos });
+    if (!busy && !last) $('#hint').textContent = kids() ? own('one') : own('hint', { n: report.pages, d: report.dishes, f: report.photos });
+    var d = $('#d'); $('#d-l').textContent = own('version');
+    d.innerHTML = [['menu', 'whole'], ['ninos', 'kids']].map(function (g) { return '<optgroup label="' + esc(own(g[1])) + '">' + VERSIONS.filter(function (v) { return v.kind === g[0]; }).map(function (v) { return '<option value="' + v.id + '"' + (v.id === design ? ' selected' : '') + '>' + esc(L(v.n)) + '</option>'; }).join('') + '</optgroup>'; }).join('');
     $$('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
   }
+
+  function kids() { return VERSIONS.some(function (v) { return v.id === design && v.kind === 'ninos'; }); }
+  function letters() { /* the letters of this version must be here before anything is measured */
+    var D = DESIGNS[design], f = D ? D.fonts : ['700 20px "TJ Display"', '400 16px "TJ Text"', '600 16px "TJ Text"'];
+    return Promise.all(f.map(function (x) { return document.fonts.load(x, 'Añ₡').catch(function () {}); }));
+  }
+
+  document.addEventListener('error', function (e) { /* a photo of the preview that the connection dropped: two more tries */
+    var i = e.target, k = i && i.tagName === 'IMG' ? +i.getAttribute('data-try') || 0 : 2;
+    if (k > 1) return;
+    i.setAttribute('data-try', k + 1); setTimeout(function () { var s = i.getAttribute('src'); i.removeAttribute('src'); i.setAttribute('src', s); }, k ? 1500 : 400);
+  }, true);
 
   function settled() { /* the letters on the page have arrived; document.fonts.ready may never come in a tab that is not in view */
     return new Promise(function (ok) {
@@ -318,14 +355,14 @@
     if (busy) return Promise.reject(new Error('busy'));
     busy = true;
     var lost = {}, sheets, at = [window.pageXOffset, window.pageYOffset];
-    return ready.then(function () { if (LIVE && LIVE.refresh) return LIVE.refresh(); }).then(function () {
+    return ready.then(function () { if (LIVE && LIVE.refresh) return LIVE.refresh(); }).then(letters).then(function () {
       adopt(); render(); return settled();
-    }).then(function () {
-      scale(1); sheets = $$('.sheet');
-      return window.TINJO_PDF.make(sheets, { faces: lang === 'zh' ? FACES.concat([CHINESE]) : FACES, dpi: o.quality === 'phone' ? 130 : 250, quality: o.quality === 'phone' ? .74 : .86, title: own('title'), lang: HTML_LANG[lang], onStep: o.onStep, onMiss: function (s) { lost[s] = 1; } });
+    }).then(function () { if (lang === 'zh') { render(); return settled(); } }).then(function () {
+      var D = DESIGNS[design], faces = D ? D.faces : FACES; scale(1); sheets = $$('.sheet');
+      return window.TINJO_PDF.make(sheets, { faces: lang === 'zh' ? faces.concat(D ? D.zh : CHINESE) : faces, dpi: o.quality === 'phone' ? 130 : 250, quality: o.quality === 'phone' ? .74 : .86, title: own(kids() ? 'ktitle' : 'title'), lang: HTML_LANG[lang], onStep: o.onStep, onMiss: function (s) { lost[s] = 1; } });
     }).then(function (b) {
       busy = false; scale(); window.scrollTo(at[0], at[1]);
-      return { blob: b, name: own('file') + '_Tin_Jo_' + (LIVE ? LIVE.today() : '') + '_' + lang + '.pdf', pages: sheets.length, missing: Object.keys(lost).length };
+      return { blob: b, name: own(kids() ? 'kfile' : 'file') + '_Tin_Jo_' + (LIVE ? LIVE.today() : '') + (design === 'clasica' ? '' : '_' + design.replace(/^ninos-/, '')) + '_' + lang + '.pdf', pages: sheets.length, missing: Object.keys(lost).length };
     }, function (e) { busy = false; scale(); if (window.console) console.error(e); throw e; });
   }
   function save(r) {
@@ -334,21 +371,30 @@
   }
   function shareable(r) { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([r.blob], r.name, { type: 'application/pdf' })] })); } catch (e) { return false; } }
   function share(r) { return navigator.share({ files: [new File([r.blob], r.name, { type: 'application/pdf' })], title: own('title') }).catch(function () {}); }
-  function say(r) { return own('done', { n: r.pages, m: (r.blob.size / 1048576).toFixed(1) }) + (r.missing ? own('miss', { k: r.missing }) : '') + (LIVE && LIVE.stale ? own('stale') : ''); }
+  function say(r, l) { /* in the language of who reads it, which may not be the language of the PDF */
+    var was = lang, s; if (OWN[l]) lang = l;
+    s = own(r.pages === 1 ? 'done1' : 'done', { n: r.pages, m: (r.blob.size / 1048576).toFixed(1).replace('.', lang === 'es' ? ',' : '.') }) + (r.missing ? own(r.missing === 1 ? 'miss1' : 'miss', { k: r.missing }) : '') + (LIVE && LIVE.stale ? own('stale') : '');
+    lang = was; return s;
+  }
 
   /* ---------- start ---------- */
   var q = new URLSearchParams(location.search), kept = null;
   try { kept = localStorage.getItem('tinjo-lang'); } catch (e) {}
   lang = OWN[q.get('lang')] ? q.get('lang') : OWN[kept] ? kept : 'es';
   if (q.get('embed')) document.documentElement.classList.add('is-embed');
+  if (DESIGNS[q.get('v')]) design = q.get('v');
   adopt();
-  /* the letters must be there before anything is measured */
-  var ready = Promise.all(['700 20px "TJ Display"', '400 16px "TJ Text"', '600 16px "TJ Text"'].map(function (f) { return document.fonts.load(f, 'Añ₡').catch(function () {}); }))
+  var ready = letters()
     .then(function () { return LIVE && LIVE.refresh ? LIVE.refresh() : null; }).then(function () { adopt(); render(); });
   function setLang(l) { if (!OWN[l]) return Promise.resolve(); lang = l; last = null; return ready.then(function () { render(); return settled(); }).then(function () { if (lang === 'zh') render(); }); }
-  window.TINJO_CARTA = { ready: ready, make: make, save: save, share: share, shareable: shareable, say: say, setLang: setLang, shot: function (it) { return !!shot(it); }, report: function () { return report; }, reload: function () { return ready.then(function () { return LIVE.refresh(); }).then(function () { adopt(); render(); }); } };
+  function setVersion(v) { /* one of carta-versiones.js */
+    if (v !== 'clasica' && !DESIGNS[v]) return Promise.resolve();
+    design = v; last = null; return ready.then(letters).then(function () { render(); window.scrollTo(0, 0); return settled(); }).then(function () { if (lang === 'zh') render(); });
+  }
+  window.TINJO_CARTA = { ready: ready, make: make, save: save, share: share, shareable: shareable, say: say, setLang: setLang, setVersion: setVersion, shot: function (it) { return !!shot(it); }, report: function () { return report; }, reload: function () { return ready.then(function () { return LIVE.refresh(); }).then(function () { adopt(); render(); }); } };
 
   window.addEventListener('resize', function () { if (!busy) scale(); });
+  $('#d').addEventListener('change', function () { if (!busy) { $('#more').hidden = true; setVersion(this.value); } });
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
@@ -362,5 +408,5 @@
       }, function () { $('#hint').textContent = own('bad'); }).then(function () { b.disabled = false; });
     }
   });
-  if (LIVE) LIVE.on(function () { if (!busy) ready.then(function () { if (!busy) { adopt(); render(); } }); });
+  if (LIVE) LIVE.on(function () { if (!busy) ready.then(letters).then(function () { if (!busy) { adopt(); render(); } }); });
 })();

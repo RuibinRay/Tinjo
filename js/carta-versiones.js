@@ -1,0 +1,11 @@
+/* Tin Jo — the versions of the menu PDF one can choose from, in admin.html and in carta-impresa.html.
+   kind: 'menu' (the whole carta) or 'ninos' (one Letter page for children). */
+window.TINJO_VERSIONS = [
+  { id: 'lujo', kind: 'menu', n: { es: 'Lujo', en: 'Luxury', zh: '典雅版' }, d: { es: 'Pinturas de tinta y bambú sobre papel marfil. Sin fotos: texto cuidado y el vino sugerido en cada plato.', en: 'Ink paintings and bamboo on ivory paper. No photos: careful wording and a suggested wine for each dish.', zh: '象牙色宣纸上的水墨与竹林。不用照片，文字考究，菜品附配酒建议。' } },
+  { id: 'lujo-noche', kind: 'menu', n: { es: 'Lujo, noche', en: 'Luxury, night', zh: '典雅夜色版' }, d: { es: 'Las mismas pinturas en tinta dorada sobre papel azul noche.', en: 'The same paintings in gold ink on night-blue paper.', zh: '同样的画作，以金墨绘于夜蓝纸上。' } },
+  { id: 'fotos', kind: 'menu', n: { es: 'Con fotos', en: 'With photos', zh: '图片版' }, d: { es: 'Los colores de la fachada y una foto en cada plato que la tenga.', en: 'The colours of our house front, and a photo on every dish that has one.', zh: '取自餐厅外墙的明亮色彩，有照片的菜品都配图。' } },
+  { id: 'clasica', kind: 'menu', n: { es: 'Clásica', en: 'Classic', zh: '经典版' }, d: { es: 'La carta de siempre: marrón y naranja, con fotos de los platos destacados.', en: 'The usual menu: brown and orange, with photos of the featured dishes.', zh: '一贯的版式：棕与橙，推荐菜配图。' } },
+  { id: 'ninos-tigre', kind: 'ninos', n: { es: 'El tigre', en: 'The tiger', zh: '小老虎' }, d: { es: 'Un tigre con la boca abierta: adentro, el plato para armar. Abajo, cuatro fideos para seguir.', en: 'A tiger with its mouth open: inside, the build-your-own plate. Below, four noodles to follow.', zh: '小老虎张大嘴巴：里面是自选餐盘，下面有四根面条走线游戏。' } },
+  { id: 'ninos-lonchera', kind: 'ninos', n: { es: 'La lonchera', en: 'The lunch box', zh: '熊猫便当盒' }, d: { es: 'La lonchera de un panda, con ocho dumplings escondidos y seis maneras de dar las gracias.', en: 'A panda’s lunch box, with eight hidden dumplings and six ways to say thank you.', zh: '熊猫的便当盒：藏着八个饺子，还有六种“谢谢”的说法。' } },
+  { id: 'ninos-colorear', kind: 'ninos', n: { es: 'Para colorear', en: 'To colour in', zh: '涂色版' }, d: { es: 'La casa en blanco y negro, con dragón y un laberinto nuevo cada día. Gasta poca tinta.', en: 'The house in black and white, with a dragon and a new maze every day. Uses little ink.', zh: '黑白线稿的小楼和龙，每天一个新迷宫，省墨。' } }
+];

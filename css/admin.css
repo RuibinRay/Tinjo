@@ -316,6 +316,9 @@ a.row-go:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .wa-week b { font-weight: 500; } .wa-week-h span { font-size: 14px; color: var(--soft); }
 .wa-week select, .wa-week input { width: 100%; min-height: 40px; padding: 8px 28px 8px 10px; border: 1px solid #BFB69F; border-radius: var(--r-s); background: #fff; }
 .wa-week select { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2359605A' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 10px center; } .wa-week input { padding-right: 8px; }
+.is-lead h2 { font-size: 19px; letter-spacing: -.01em; }
+.wa-who { display: grid; gap: 10px; } .wa-who-as:empty, .wa-who [hidden] { display: none; } .wa-who-as { color: var(--ink); font-weight: 500; }
+.wa-who-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .wa-hook { user-select: all; } #wa-link .row-t { overflow-wrap: anywhere; }
 .wa-pin { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 14px 16px 16px; border-top: 1px solid var(--line-2); } .wa-pin .f { flex: 0 1 180px; } .wa-pin .hint { flex: 1 0 100%; margin: 0; }
 .wa-try { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; } .wa-lab-p { max-width: 70ch; }
@@ -396,5 +399,7 @@ a.row-go:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .head > .btn.is-main, .head > .acts { width: 100%; } .head > .acts .btn { flex: 1; } .carta-go .is-main { width: 100%; }
   .price-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; }
   .two.is-soft { grid-template-columns: minmax(0, 1fr); }
+  .wa-who .two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } /* a whole number has to fit */
 }
+@media (max-width: 350px) { .wa-who .two { grid-template-columns: minmax(0, 1fr); } }
 .acts { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }

@@ -33,9 +33,56 @@ window.TINJO_WA_COST = {
   },
   step: function (top) { var s = [5, 10, 20, 25, 50, 100, 150, 200, 250, 500, 1000, 2500, 5000].filter(function (x) { return x * 2 >= top; })[0]; return s || Math.ceil(top / 2000) * 1000; } /* the middle line of the chart: a round number, twice it holds the highest day */
 };
+/* Who the assistant writes to, as Settings shows it: the manager and, while it is the same person all week, the front desk. */
+window.TINJO_WA_WHO = {
+  read: function (s) { /* a number with its country in front, as WhatsApp needs it: 8 digits are Costa Rican, 10 are from the United States or Canada, any other brings its own. '' when it cannot be right */
+    var d = String(s || '').replace(/\D/g, ''), abroad = /^\s*(\+|00)/.test(s);
+    if (abroad) d = d.replace(/^00/, ''); else if (d.length === 8) d = '506' + d; else if (/^(?!506)[2-9]\d\d[2-9]\d{6}$/.test(d)) d = '1' + d;
+    return /^(506\d{8}|1[2-9]\d\d[2-9]\d{6}|(?!506|1|0)\d{10,15})$/.test(d) && (abroad || d.length > 10) ? d : '';
+  },
+  show: function (p) { /* and as people read it */
+    p = String(p || '');
+    return !p ? '' : /^506\d{8}$/.test(p) ? '+506 ' + p.slice(3, 7) + '-' + p.slice(7) : /^1\d{10}$/.test(p) ? '+1 ' + p.slice(1, 4) + ' ' + p.slice(4, 7) + '-' + p.slice(7) : p.length === 8 ? p.slice(0, 4) + '-' + p.slice(4) : '+' + p;
+  },
+  now: function (st, staff) { /* who has each place; byDay: the front desk changes during the week, and that is set in the turns */
+    var by = function (id) { return staff.filter(function (s) { return s.id === id; })[0] || null; }, week = [0, 1, 2, 3, 4, 5, 6].map(function (w) { var d = (st.week || {})[w] || {}; return by(d.a) || by(d.b); }), one = week.every(function (p) { return p === week[0]; });
+    return { boss: by(st.boss), desk: one ? week[0] : null, byDay: !one };
+  },
+  /* What was typed ({ boss: { name, phone }, desk: { name, phone } }) → who gets each place: someone on the list (id) or somebody new, and in
+     `row` what has to be written about them. ask: who still has to agree to get notices. bad: what is wrong, by field. */
+  plan: function (st, staff, typed) {
+    var me = this, now = me.now(st, staff), o = { boss: null, desk: null, ask: {}, bad: {} }, seen = {};
+    ['boss', 'desk'].forEach(function (k) {
+      if (k === 'desk' && now.byDay) return;
+      var was = now[k], v = typed[k], other = typed[k === 'boss' ? 'desk' : 'boss'], same = !!was && v.phone === me.show(was.phone), d = same ? was.phone : me.read(v.phone), who, p;
+      if (!v.phone) { if (v.name && !(was && v.name === was.name)) o.bad[k + '.phone'] = 'wa.need.phone'; else if (k === 'boss' && st.on) o.bad['boss.phone'] = 'wa.need.boss'; return; }
+      if (!d) { o.bad[k + '.phone'] = 'wa.need.phone'; return; }
+      p = seen[d];
+      if (!p) {
+        who = same ? was : staff.filter(function (s) { return s.phone === d; })[0];
+        if (!who && was && (!v.name || v.name === was.name) && !(other && me.read(other.phone) === was.phone)) who = was; // the same person with another number
+        p = seen[d] = { id: who ? who.id : '', was: who || null, row: {} };
+        if (!who) p.row.name = v.name || typed.call[k];
+        if (!who || who.phone !== d) p.row.phone = d;
+      }
+      if (p.row.phone || (!same && !(p.was.active && p.was.agreed))) { if (!p.row.agreed && (p.row.phone || !p.was.agreed)) o.ask[k] = true; p.row.agreed = p.row.active = true; }
+      if (p.was && !p.row.name && v.name && v.name !== p.was.name && !(was && p.was !== was && v.name === was.name)) p.row.name = v.name; // not the name of the one before, still in its box
+      o[k] = p;
+    });
+    return o;
+  },
+  set: function (st, now, boss, desk) { /* the settings with them in their places: ids, or '' for nobody */
+    var o = { boss: boss };
+    if (!now.byDay && desk !== (now.desk ? now.desk.id : '')) {
+      o.week = {};
+      [0, 1, 2, 3, 4, 5, 6].forEach(function (w) { var b = ((st.week || {})[w] || {}).b; o.week[w] = !desk ? {} : b && b !== desk ? { a: desk, b: b } : { a: desk }; });
+    }
+    return o;
+  }
+};
 window.TINJO_ADMIN_WA = function (A) {
   'use strict';
-  var esc = A.esc, $ = A.$, $$ = A.$$, COST = window.TINJO_WA_COST;
+  var esc = A.esc, $ = A.$, $$ = A.$$, COST = window.TINJO_WA_COST, WHO = window.TINJO_WA_WHO, phone = WHO.show;
   var DEF = { on: false, name: 'Jo', group: 20, wait1: 10, wait2: 20, mailWait: 240, from: '09:00', to: '22:30', mail: 'reservaciones@tinjo.com', sender: '', week: {}, days: {}, boss: '',
     routes: { complaint: '', invoice: 'mail', job: 'mail' }, facts: '', offers: '', pause: 4, daily: 40, cap: 800, price: 0.0113, fixed: 0 }; // as in functions/whatsapp/types.ts
   var TABS = ['reservas', 'chats', 'turnos', 'uso', 'ajustes', 'probar'], OWN = ['uso', 'ajustes'], ASK = ['today', 'later', 'group', 'order'];
@@ -95,7 +142,6 @@ window.TINJO_ADMIN_WA = function (A) {
   }
 
   /* ---------- words ---------- */
-  function phone(p) { p = String(p || ''); return !p ? '' : /^506\d{8}$/.test(p) ? '+506 ' + p.slice(3, 7) + '-' + p.slice(7) : p.length === 8 ? p.slice(0, 4) + '-' + p.slice(4) : '+' + p; }
   function dayName(d) { var n = A.today(); return d === n ? t('wa.today') : d === A.addDays(n, 1) ? t('wa.tomorrow') : A.weekday(d); }
   function when(b) { return [b.day ? dayName(b.day) : '', b.time ? A.hour(b.time) : ''].filter(Boolean).join(A.lang() === 'zh' ? ' ' : ', '); }
   function size(b) { return b.people ? t(b.people === 1 ? 'wa.person' : 'wa.people', { n: b.people }) : b.tables ? t(b.tables === 1 ? 'wa.table' : 'wa.tables', { n: b.tables }) : ''; }
@@ -115,8 +161,8 @@ window.TINJO_ADMIN_WA = function (A) {
 
   /* ---------- the page and its parts ---------- */
   function needs() { /* [what, is it there, without it nothing can be turned on] */
-    var r = (ready && ready.ready) || {}, w = st.week || {}, lead = Object.keys(w).some(function (k) { return w[k] && person(w[k].a); });
-    return [['number', !!(r.whatsapp && r.secret), true], ['people', !!(lead && person(st.boss)), true], ['claude', !!r.claude, false], ['email', !!r.email, false]];
+    var r = (ready && ready.ready) || {}, boss = person(st.boss);
+    return [['number', !!(r.whatsapp && r.secret), true], ['people', !!(boss && boss.active), true], ['claude', !!r.claude, false], ['email', !!r.email, false]];
   }
   function missingNow() { return needs().filter(function (n) { return n[2] && !n[1]; }).length; }
   function frame(html) {
@@ -133,7 +179,7 @@ window.TINJO_ADMIN_WA = function (A) {
   function needHTML() {
     return '<section class="panel"><div class="panel-h"><div><h2>' + T('wa.need') + '</h2><p>' + T('wa.need.p') + '</p></div></div><ul class="rows">' + needs().map(function (n) {
       return '<li><div class="row-go"><span class="row-t"><b>' + T('wa.need.' + n[0]) + '</b><small>' + T('wa.need.' + n[0] + '.p') + '</small></span></div>' +
-        (n[0] === 'people' && !n[1] ? '<a class="btn quick" href="#whatsapp/turnos">' + T('wa.t.turnos') + '</a>' : A.pill(t(n[1] ? 'wa.ok' : n[2] ? 'wa.lack' : 'wa.later'), n[1] ? 'ok' : n[2] ? 'warn' : '')) + '</li>';
+        (n[2] && !n[1] && owner() ? '<a class="btn quick" href="#whatsapp/ajustes' + (n[0] === 'number' ? '/conexion' : '') + '">' + T('wa.t.ajustes') + '</a>' : A.pill(t(n[1] ? 'wa.ok' : n[2] ? 'wa.lack' : 'wa.later'), n[1] ? 'ok' : n[2] ? 'warn' : '')) + '</li>';
     }).join('') + '</ul></section>';
   }
   function askHTML(r) {
@@ -251,17 +297,62 @@ window.TINJO_ADMIN_WA = function (A) {
         return row(y.name, y.language, y.status === 'APPROVED' ? 'ok' : y.status === 'REJECTED' ? 'bad' : 'warn', 'wa.tpl.' + (/^(APPROVED|REJECTED)$/.test(y.status) ? y.status : 'PENDING'));
       }).join('') + '</ul>' : '');
   }
+  function whole(html) { return html.replace(/\+\d[\d -]*\d/g, '<span class="wa-nb">$&</span>'); } // a number does not break in two at the end of a line
+  function whoHTML() { /* the two numbers, each with what it gets */
+    var now = WHO.now(st, staff), on = !!(ready && ready.ready && ready.ready.whatsapp), day = A.today(), d = (st.days || {})[day] || (st.week || {})[new Date(day + 'T12:00:00Z').getUTCDay()] || {}, here = person(d.a) || person(d.b);
+    var turns = function (k) { return ' <a href="#whatsapp/turnos">' + T(k) + '</a>'; }, second = Object.keys(st.week || {}).some(function (w) { return !!person((st.week[w] || {}).b); }), today = here && here !== now.desk ? '<b>' + whole(T('wa.desk.today', { n: here.name + ' · ' + phone(here.phone) })) + '</b> ' : '';
+    var place = function (k, more) {
+      var p = now[k] || {};
+      return '<div class="wa-who" id="wa-' + k + '" role="group" aria-label="' + T('wa.' + k) + '"><div class="two">' + A.field(t('wa.s.whatsapp'), A.input(k + '.phone', phone(p.phone), 'type="tel" inputmode="tel" maxlength="24" autocomplete="off" placeholder="8888-1234"')) + A.field(t('t.name'), A.input(k + '.name', p.name, 'type="text" maxlength="40" autocomplete="off"')) + '</div>' +
+        '<p class="hint wa-who-as" aria-live="polite"></p><div class="f" hidden>' + A.check(k + '.ok', t('wa.staff.agreed'), false) + '</div>' +
+        (p.id && (on || !p.active) ? '<div class="wa-who-now">' + (p.active ? '<button type="button" class="btn quick" data-act="wa-hello" data-id="' + esc(p.id) + '">' + T('wa.test.go') + '</button>' + (p.last_in ? '' : A.pill(t('wa.never'), 'warn')) : A.pill(t('wa.inactive'), 'warn')) + '</div>' : '') + more + '</div>';
+    };
+    return A.part(t('wa.boss'), t('wa.boss.p'), place('boss', '')) +
+      A.part(t('wa.desk'), t(second ? 'wa.desk.p2' : 'wa.desk.p', { n: st.wait1 }), now.byDay ? '<p class="hint">' + T('wa.desk.days') + ' ' + today + turns('wa.desk.see') + '</p>' : place('desk', '<p class="hint">' + today + T('wa.desk.none') + turns('wa.desk.other') + '</p>'));
+  }
+  function whoTyped(f) { var x = function (k) { return { name: A.val(f, k + '.name'), phone: A.val(f, k + '.phone') }; }; return { boss: x('boss'), desk: x('desk'), call: { boss: t('wa.boss'), desk: t('wa.desk') } }; }
+  function whoHints(f) { /* while a number is typed: how it was understood or whose it is, and if somebody has to agree first */
+    var now = WHO.now(st, staff), p = WHO.plan(st, staff, whoTyped(f));
+    ['boss', 'desk'].forEach(function (k) {
+      var box = $('#wa-' + k), d, same, known, live;
+      if (!box) return;
+      d = WHO.read(A.val(f, k + '.phone')); same = !!now[k] && now[k].phone === d; known = staff.filter(function (s) { return s.phone === d; })[0]; live = $('.wa-who-now', box);
+      $('.wa-who-as', box).innerHTML = !d || same ? '' : known ? T('wa.who.known', { n: known.name }) : whole(T('wa.who.as', { n: phone(d) }));
+      f.elements[k + '.ok'].closest('.f').hidden = !p.ask[k];
+      if (live) live.hidden = !same;
+    });
+  }
+  function whoLeft(now, who, routes) { /* who had a place and is now without any: still on the list, and that has to be said */
+    var had = JSON.stringify([WHO.set(st, now, '', who.desk ? who.desk.id || 'new' : '').week || st.week, st.days, routes]), n = [now.boss, now.desk].filter(function (p, i, all) {
+      return p && all.indexOf(p) === i && !(who.boss && who.boss.id === p.id) && !(who.desk && who.desk.id === p.id) && had.indexOf('"' + p.id + '"') < 0;
+    }).map(function (p) { return p.name; });
+    return n.length ? t(n[1] ? 'wa.who.left2' : 'wa.who.left', { n: n.join(A.lang() === 'zh' ? '、' : A.lang() === 'en' ? ' and ' : /^h?i(?!e)/i.test(n[1]) ? ' e ' : ' y ') }) : t('wa.saved');
+  }
+  function keepPeople(who) { /* the people first: the settings name them by id */
+    return ['boss', 'desk'].reduce(function (job, k) {
+      return job.then(function () {
+        var p = who[k], row = p && p.row, old = p && person(p.id);
+        if (!p || !Object.keys(row).length) return;
+        p.row = {}; // the same person can have both places
+        return (A.demo ? Promise.resolve([Object.assign({ id: 's' + Date.now() }, old, row, old && !row.phone ? {} : { last_in: null })])
+          : A.rest('/rest/v1/wa_staff' + (old ? '?id=eq.' + encodeURIComponent(p.id) : ''), { method: old ? 'PATCH' : 'POST', body: row, prefer: 'return=representation' }).catch(function (e) { if (e.more && e.more.status === 409) return []; throw e; })
+        ).then(function (r) {
+          if (!r || !r.length) return loadHouse().then(function () { throw A.fail('conflict'); }); // somebody else changed the list meanwhile
+          p.id = r[0].id; if (old) Object.assign(old, r[0]); else staff.push(r[0]); // should the settings fail now, saving again finds them on the list
+        });
+      });
+    }, Promise.resolve());
+  }
   function setHTML() {
     var to = function (n) { return A.select('r.' + n, [['', t('wa.boss')], ['mail', t('wa.mail.w')]].concat(active().map(function (s) { return [s.id, s.name]; })), st.routes[n]); };
-    return '<section class="panel" id="wa-link">' + linkHTML() + '</section>' +
-      '<form data-form="wa-set" novalidate><div class="panel">' +
+    return '<form data-form="wa-set" novalidate><div class="panel"><div class="panel-h is-lead"><div><h2>' + T('wa.who') + '</h2><p>' + T('wa.who.p') + '</p></div></div>' + whoHTML() +
+      A.part(t('wa.mails'), t('wa.mails.p'), A.field(t('wa.mail.to'), A.input('mail', st.mail, 'type="email" maxlength="254" autocapitalize="none" spellcheck="false"')) + A.field(t('wa.mail.from'), A.input('sender', st.sender, 'type="text" maxlength="160" autocapitalize="none" spellcheck="false" placeholder="Tin Jo &lt;reservas@tinjo.com&gt;"')) + num('mailWait', t('wa.mail.wait'), Math.round(st.mailWait / 60), 1, 48)) +
+      A.part(t('wa.rest'), '', A.field(t('wa.k.complaint'), to('complaint')) + A.field(t('wa.k.invoice'), to('invoice')) + A.field(t('wa.k.job'), to('job'))) + '</div><div class="panel">' +
       A.part(t('wa.group'), t('wa.group.p'), num('group', t('wa.group.l'), st.group, 1, 500)) +
       A.part(t('wa.alert'), t('wa.alert.p'), '<div class="two">' + A.field(t('wa.from'), A.input('from', st.from, 'type="time"')) + A.field(t('wa.to'), A.input('to', st.to, 'type="time"')) + '</div><div class="two">' + num('wait1', t('wa.wait1'), st.wait1, 2, 120) + num('wait2', t('wa.wait2'), st.wait2, 3, 240) + '</div>') +
-      A.part(t('wa.mails'), t('wa.mails.p'), A.field(t('wa.mail.to'), A.input('mail', st.mail, 'type="email" maxlength="254" autocapitalize="none" spellcheck="false"')) + A.field(t('wa.mail.from'), A.input('sender', st.sender, 'type="text" maxlength="160" autocapitalize="none" spellcheck="false" placeholder="Tin Jo &lt;reservas@tinjo.com&gt;"')) + num('mailWait', t('wa.mail.wait'), Math.round(st.mailWait / 60), 1, 48)) +
-      A.part(t('wa.routes'), t('wa.routes.p'), A.field(t('wa.k.complaint'), to('complaint')) + A.field(t('wa.k.invoice'), to('invoice')) + A.field(t('wa.k.job'), to('job'))) +
       A.part(t('wa.voice'), t('wa.voice.p'), A.field(t('t.name'), A.input('name', st.name, 'type="text" maxlength="20" autocomplete="off"')) + A.field(t('wa.facts'), '<textarea name="facts" rows="4" maxlength="3000">' + esc(st.facts) + '</textarea>', '<p class="hint">' + T('wa.facts.p') + '</p>') + A.field(t('wa.offers'), '<textarea name="offers" rows="3" maxlength="1500">' + esc(st.offers) + '</textarea>', '<p class="hint">' + T('wa.offers.p') + '</p>')) +
       A.part(t('wa.limits'), t('wa.limits.p'), num('pause', t('wa.pause.l'), st.pause, 1, 72) + '<div class="two is-soft">' + num('daily', t('wa.daily'), st.daily, 5, 500) + num('cap', t('wa.cap'), st.cap, 20, 20000) + '</div>') +
-      '</div>' + A.saveBar() + '</form>';
+      '</div>' + A.saveBar() + '</form><section class="panel" id="wa-link">' + linkHTML() + '</section>';
   }
 
   /* what it is used for and what it costs */
@@ -330,7 +421,7 @@ window.TINJO_ADMIN_WA = function (A) {
     (ready ? Promise.resolve() : loadHouse()).then(function () {
       if (!now()) return;
       if (tab === 'turnos') { if (id) return viewStaff(id); return frame(dutyHTML()); }
-      if (tab === 'ajustes') return frame(setHTML());
+      if (tab === 'ajustes') { frame(setHTML()); if (id === 'conexion') $('#wa-link').scrollIntoView(); return; }
       if (tab === 'uso') { use.month = /^\d{4}-(0[1-9]|1[0-2])$/.test(id) && id <= A.today().slice(0, 7) ? id : A.today().slice(0, 7); return loadUse().then(function () { if (now()) { frame(useHTML()); useWire(); } }); }
       if (tab === 'probar') { frame('<div id="wa-lab"></div>'); return window.TINJO_WA_LAB($('#wa-lab'), { t: t, esc: esc, lang: A.lang(), demo: A.demo ? sample.lab() : null, turn: function (x) { x.do = 'try'; return call(x); }, oops: A.oops, saved: trialLog, save: function (x) { trialLog = x; } }); }
       if (tab === 'chats' && id) return loadChat(id).then(function () { if (now()) { viewChat(); again(now, id); } });
@@ -420,9 +511,9 @@ window.TINJO_ADMIN_WA = function (A) {
       return void call({ do: 'activate', pin: pin }).then(function (x) { if (x.error) { btn.disabled = false; return A.wrong(f, 'pin', x.error); } A.toast(t('wa.pin.done')); return look('check'); }).catch(function (e) { btn.disabled = false; A.oops(e); });
     }
     if (kind === 'wa-staff') {
-      var p = A.val(f, 'phone').replace(/\D/g, '').replace(/^00/, ''), s = { name: A.val(f, 'name'), phone: p.length === 8 ? '506' + p : p, agreed: A.on(f, 'agreed'), active: A.on(f, 'active') }, ok = true;
+      var s = { name: A.val(f, 'name'), phone: WHO.read(A.val(f, 'phone')), agreed: A.on(f, 'agreed'), active: A.on(f, 'active') }, ok = true;
       if (!s.name) ok = A.wrong(f, 'name', t('wa.need.name'));
-      if (!/^\d{10,15}$/.test(s.phone)) ok = A.wrong(f, 'phone', t('wa.need.phone'));
+      if (!s.phone) ok = A.wrong(f, 'phone', t('wa.need.phone'));
       else if (staff.some(function (x) { return x.phone === s.phone && x.id !== id; })) ok = A.wrong(f, 'phone', t('wa.need.other'));
       if (s.active && !s.agreed) ok = A.wrong(f, 'agreed', t('wa.need.agreed'));
       if (!ok) return;
@@ -443,7 +534,12 @@ window.TINJO_ADMIN_WA = function (A) {
       return all ? void A.busy(f, save(cost), 'whatsapp/uso/' + use.month, t('wa.saved')) : undefined;
     }
     if (kind === 'wa-set') {
-      var v = { routes: {} }, fine = true;
+      var v = { routes: {} }, fine = true, now = WHO.now(st, staff), who = WHO.plan(st, staff, whoTyped(f));
+      ['boss', 'desk'].forEach(function (k) {
+        var no = who.bad[k + '.phone'], ok = f.elements[k + '.ok'];
+        if (no) fine = A.wrong(f, k + '.phone', t(no));
+        if (who.ask[k] && !ok.checked) fine = A.wrong(f, k + '.ok', t('wa.need.agreed'));
+      });
       ['group', 'wait1', 'wait2', 'mailWait', 'pause', 'daily', 'cap'].forEach(function (n) {
         var e = f.elements[n], x = +e.value, lo = +e.getAttribute('data-min'), hi = +e.getAttribute('data-max');
         if (e.value === '' || x !== Math.round(x) || x < lo || x > hi) fine = A.wrong(f, n, t('wa.need.num', { a: lo, b: hi })); else v[n] = x;
@@ -457,11 +553,12 @@ window.TINJO_ADMIN_WA = function (A) {
       if (!v.name) fine = A.wrong(f, 'name', t('wa.need.name'));
       if (!fine) return;
       v.mailWait *= 60;
-      return void A.busy(f, save(v), 'whatsapp/ajustes', t('wa.saved'));
+      var said = whoLeft(now, who, v.routes);
+      return void A.busy(f, keepPeople(who).then(function () { return save(Object.assign(v, WHO.set(st, now, who.boss ? who.boss.id : '', who.desk ? who.desk.id : ''))); }).then(loadHouse), 'whatsapp/ajustes', said);
     }
   }
   var typing = 0;
-  function input(el) { if (el.id === 'use-n') { use.n = +el.value; useCalc(); return true; } if (el.id === 'wa-q') { q = el.value; clearTimeout(typing); typing = setTimeout(function () { loadPeople().then(draw, A.oops); }, 300); return true; } return el.hasAttribute('data-soft'); }
+  function input(el) { if (/^(boss|desk)\./.test(el.name)) whoHints(el.form); if (el.id === 'use-n') { use.n = +el.value; useCalc(); return true; } if (el.id === 'wa-q') { q = el.value; clearTimeout(typing); typing = setTimeout(function () { loadPeople().then(draw, A.oops); }, 300); return true; } return el.hasAttribute('data-soft'); }
 
   /* ---------- trial mode: a made-up evening ---------- */
   var sample = {
@@ -476,7 +573,8 @@ window.TINJO_ADMIN_WA = function (A) {
       sample.on = true;
       var d = A.today(), at = function (min) { return new Date(Date.now() - min * 60e3).toISOString(); }, m = function (dir, by, text, min) { return { id: 'm' + (++turn), dir: dir, by: by, kind: 'text', text: text, status: null, at: at(min) }; };
       staff = [{ id: 's1', name: 'Marta', phone: '50688880001', agreed: true, active: true, last_in: at(200) }, { id: 's2', name: 'Diego', phone: '50688880002', agreed: true, active: true, last_in: at(900) }, { id: 's3', name: 'Carmen', phone: '50688880003', agreed: true, active: true, last_in: null }];
-      got({ on: true, boss: 's3', week: { 0: { a: 's2', b: 's1' }, 1: { a: 's1', b: 's2' }, 2: { a: 's1', b: 's2' }, 3: { a: 's1', b: 's2' }, 4: { a: 's1', b: 's2' }, 5: { a: 's2', b: 's1' }, 6: { a: 's2', b: 's1' } }, fixed: 25 });
+      var party = {}; party[A.addDays(d, 5)] = { a: 's2', b: 's1' };
+      got({ on: true, boss: 's3', days: party, week: { 0: { a: 's1', b: 's2' }, 1: { a: 's1', b: 's2' }, 2: { a: 's1', b: 's2' }, 3: { a: 's1', b: 's2' }, 4: { a: 's1', b: 's2' }, 5: { a: 's1', b: 's2' }, 6: { a: 's1', b: 's2' } }, fixed: 25 });
       ready = { ready: { whatsapp: true, secret: true, account: true, claude: true, email: true }, hook: A.api + '/functions/v1/whatsapp', word: '0123456789abcdef01234567' };
       var c = [{ id: 'c1', name: 'Ana', phone: '50688880011', lang: 'es', last_in: at(3) }, { id: 'c2', name: 'Laura', phone: '50688880012', lang: 'en', last_in: at(12) }, { id: 'c3', name: '陈先生', phone: '50688880013', lang: 'zh', last_in: at(95) }, { id: 'c4', name: 'Kevin', phone: '50688880014', lang: 'es', last_in: at(26) }, { id: 'c5', name: 'Sofía', phone: '50688880015', lang: 'es', last_in: at(1500) }];
       sample.list = {

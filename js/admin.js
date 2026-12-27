@@ -321,13 +321,14 @@
 
   /* ---------- the shell ---------- */
   var ICON = {
+    whatsapp: '<path d="M12 3.500a8.500 8.500 0 0 0-7.300 12.800L3.500 20.500l4.300-1.100A8.500 8.500 0 1 0 12 3.500z"/><path d="M9.300 8.200c-.4 3.500 3 6.900 6.500 6.500l.4-1.800-2.200-.9-.9.8c-1-.4-1.800-1.200-2.200-2.200l.8-.9-.9-2.200z"/>',
     inicio: '<path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z"/>',
     platos: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>', fechas: '<path d="M12 3.500l2.400 5.300 5.600.6-4.200 3.900 1.200 5.700-5-2.900-5 2.900 1.200-5.700L4 9.400l5.600-.6z"/>',
     calendario: '<rect x="4" y="5.500" width="16" height="14" rx="2"/><path d="M4 10h16M8.500 3v4M15.500 3v4M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 16.500h.01M12 16.500h.01"/>',
     carta: '<path d="M6 3.500h8.500L18.500 7.500V20.500H6z"/><path d="M14 3.500V8h4.500M12 11v6M9.500 14.600 12 17l2.500-2.400"/>',
     avisos: '<path d="M4 10v4h3l8 4V6l-8 4zM18.500 9.500v5"/>', novedades: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9.500h8M8 13h8M8 16h4"/>', equipo: '<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3 2.400-5 5.500-5s5.500 2 5.500 5M16 6.500a3 3 0 0 1 0 5.500M17.500 14.300c1.900.7 3 2.300 3 4.700"/>'
   };
-  var VIEWS = ['platos', 'inicio', 'carta', 'calendario', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
+  var VIEWS = ['platos', 'whatsapp', 'inicio', 'carta', 'calendario', 'fechas', 'avisos', 'novedades', 'equipo'], dirty = false, here = '';
   function langs() { return '<div class="langs" role="group" aria-label="Idioma / Language / 语言">' + [['es', 'ES'], ['en', 'EN'], ['zh', '中文']].map(function (l) { return '<button type="button" data-lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>'; }
   function shell(view, html) {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang === 'en' ? 'en' : 'es-CR';
@@ -407,7 +408,7 @@
     return t('d.sum', { n: n, o: o, h: h });
   }
   function viewDishes() {
-    shell('platos', '<div class="head"><div><h1>' + T('d.h') + '</h1><p id="d-sum">' + esc(dishSum()) + '</p></div><div class="acts"><a class="btn" href="#carta">' + T('k.btn') + (cartaOld() ? pill(t('k.changed'), 'warn') : '') + '</a><a class="btn is-main" href="#platos/nuevo">' + T('d.add') + '</a></div></div>' +
+    shell('platos', '<div class="head"><div><h1>' + T('d.h') + '</h1><p id="d-sum">' + esc(dishSum()) + '</p></div><div class="acts"><a class="btn is-phone" href="#inicio">' + T('i.h') + '</a><a class="btn" href="#carta">' + T('k.btn') + (cartaOld() ? pill(t('k.changed'), 'warn') : '') + '</a><a class="btn is-main" href="#platos/nuevo">' + T('d.add') + '</a></div></div>' +
       '<div class="tools">' + field(t('d.search'), '<input type="search" id="d-q" value="' + esc(flt.q) + '" autocomplete="off">') + field(t('d.cat'), select('cat', catOptions(t('d.all')), flt.c, 'id="d-c"')) + '</div>' +
       '<div class="tabs" role="group" aria-label="' + T('d.show') + '">' + ['all', 'out', 'hidden', 'changed'].map(function (s) { return '<button type="button" data-act="d-f" data-s="' + s + '" aria-pressed="' + (flt.s === s) + '">' + T('d.f.' + s) + '</button>'; }).join('') + '</div>' +
       '<div class="panel" id="d-list">' + dishRows() + '</div>');
@@ -1052,6 +1053,7 @@
     var d = c.after || c.before || {};
     if (c.what === 'dishes') return t('c.dishes') + ': ' + (L(d.data && d.data.n) || (byId[c.key] ? L(byId[c.key].it.n) : c.key));
     if (c.what === 'posts') return t('c.posts') + ': ' + L(d.title);
+    if (/^wa_/.test(c.what)) return t('c.' + c.what) + (d.name ? ': ' + d.name : '');
     return t('c.' + c.key);
   }
   function viewTeam() {
@@ -1092,12 +1094,21 @@
     });
   }
 
+  /* ---------- WhatsApp: js/admin-whatsapp.js, with the tools of this page ---------- */
+  var WA = window.TINJO_ADMIN_WA({
+    t: t, T: T, esc: esc, $: $, $$: $$, lang: function () { return lang; }, locale: locale, weekday: weekday, hour: hour, today: LIVE.today, addDays: LIVE.addDays,
+    demo: demo, api: API, key: KEY, me: function () { return me; }, token: token, http: http, rest: rest, fail: fail,
+    shell: shell, head: head, part: part, field: field, input: input, select: select, check: check, pill: pill, sw: sw, saveBar: saveBar, backTo: backTo,
+    ask: ask, toast: toast, oops: oops, busy: busy, val: val, on: on, wrong: wrong, go: go, at: function () { return here.split('/')[0]; }, touch: function () { dirty = true; }, clean: function () { dirty = false; }
+  });
+
   /* ---------- moving about ---------- */
   function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
   function route() {
     var h = location.hash.slice(1) || 'platos', p = h.split('/'), v = VIEWS.indexOf(p[0]) > -1 ? p[0] : 'platos', id = p[1] ? decodeURIComponent(p[1]) : '', same = here === h;
     here = h;
     if (v === 'platos') id ? viewDish(id) : viewDishes();
+    else if (v === 'whatsapp') WA.view(id, p[2] ? decodeURIComponent(p[2]) : '');
     else if (v === 'inicio') viewHome();
     else if (v === 'carta') viewCarta();
     else if (v === 'calendario') p[2] ? viewIdea(id, decodeURIComponent(p[2])) : id ? viewDate(id) : viewCalendar();
@@ -1124,7 +1135,7 @@
     var f = e.target.closest('form[data-form]');
     if (e.target.id === 'i-q') { homeQ = e.target.value; $('#i-list').innerHTML = homeRows(homeIds(), ''); return; }
     if (e.target.id === 'd-q') { flt.q = e.target.value; $('#d-list').innerHTML = dishRows(); return; }
-    if (!f || !$('.shell') || /^c-/.test(e.target.name)) return;
+    if (WA.input(e.target) || !f || !$('.shell') || /^c-/.test(e.target.name)) return;
     if (f.getAttribute('data-form') !== 'team') dirty = true;
     if (e.target.closest('[data-lang3]')) missing(f);
     if (e.target.hasAttribute('data-l')) { /* an option the carta already knows brings its own translation */
@@ -1170,6 +1181,7 @@
     e.preventDefault();
     if (k === 'in' || k === 'first' || k === 'new') return void submitGate(f);
     clearWrong(f);
+    if (/^wa-/.test(k)) return void WA.submit(k, f);
     ({ dish: submitDish, season: submitSeason, notice: submitNotice, day: submitNotice, post: submitPost, team: submitTeam, social: submitSocial })[k](f);
   });
   document.addEventListener('click', function (e) {
@@ -1195,6 +1207,7 @@
       i.type = vis ? 'text' : 'password'; el.setAttribute('aria-pressed', vis); el.textContent = t(vis ? 'pass.hide' : 'pass.show'); return;
     }
     if (/^c-/.test(act)) return calAct(act, el);
+    if (/^wa-/.test(act)) return void WA.act(act, el);
     if (act === 'k-make') return makeCarta(el);
     if (act === 'k-save') return keepPdf(pdf.last);
     if (act === 'k-share') return void cartaPage().then(function (p) { p.share(pdf.last); });

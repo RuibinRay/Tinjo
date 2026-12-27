@@ -133,6 +133,7 @@ window.TINJO_MENU_I18N = {
     'foot.addr': 'Calle 11, avenidas 6 y 8, San José',
     'foot.site': 'Sitio de Tin Jo',
     'foot.reserve': 'Reservar una mesa',
+    'foot.privacy': 'Privacidad',
     'noscript': 'Para pedir desde esta página active JavaScript. Mientras tanto, puede ver la carta impresa en PDF.'
   },
   en: {
@@ -266,6 +267,7 @@ window.TINJO_MENU_I18N = {
     'foot.addr': 'Calle 11, between avenidas 6 and 8, San José',
     'foot.site': 'Tin Jo website',
     'foot.reserve': 'Book a table',
+    'foot.privacy': 'Privacy',
     'noscript': 'To order from this page, turn on JavaScript. Meanwhile you can read the printed menu as a PDF.'
   },
   zh: {
@@ -399,6 +401,7 @@ window.TINJO_MENU_I18N = {
     'foot.addr': '圣何塞 Calle 11，Avenida 6 与 8 之间',
     'foot.site': 'Tin Jo 网站',
     'foot.reserve': '预订餐桌',
+    'foot.privacy': '隐私',
     'noscript': '要在此页面点餐，请开启 JavaScript。您也可以先查看 PDF 版纸质菜单。'
   }
 };

@@ -304,6 +304,9 @@
   var tabsBox = $('.rooms-tabs');
   if (tabsBox) ['pointerenter', 'focusin', 'touchstart'].forEach(function (ev) { tabsBox.addEventListener(ev, warmRooms, { passive: true }); });
 
+  /* the messages are written in Spanish, for the house: this line says in which language to answer */
+  function tongue() { return lang === 'es' ? '' : '\nIdioma: ' + (lang === 'en' ? 'inglés' : 'chino'); }
+
   /* ---------- Reservation coupon → WhatsApp ---------- */
   var form = $('#reserve-form');
   if (form) {
@@ -340,6 +343,7 @@
       if ($('#f-first').checked) msg += '\nPrimera visita: sí';
       if ($('#f-split').checked) msg += '\nCuentas separadas: sí';
       if (val('#f-heard')) msg += '\nCómo supo de Tin Jo: ' + val('#f-heard');
+      msg += tongue();
       if (val('#f-notes')) msg += '\nComentarios: ' + val('#f-notes');
       window.open(WA + encodeURIComponent(msg), '_blank', 'noopener');
     });
@@ -378,7 +382,7 @@
       var msg = 'Hola, quisiera información para un evento privado en Tin Jo.\n' +
         'Nombre: ' + $('#e-name').value.trim() + '\n' + 'Contacto: ' + $('#e-contact').value.trim() + '\n' +
         'Fecha: ' + d[2] + '/' + d[1] + '/' + d[0] + '\n' + 'Personas: ' + $('#e-people').value +
-        '\nSalón: ' + ($('#e-space').value || 'por definir') + ($('#e-kind').value ? '\nOcasión: ' + $('#e-kind').value : '') +
+        '\nSalón: ' + ($('#e-space').value || 'por definir') + ($('#e-kind').value ? '\nOcasión: ' + $('#e-kind').value : '') + tongue() +
         ($('#e-msg').value.trim() ? '\nDetalles: ' + $('#e-msg').value.trim() : '');
       if (by === 'mail') location.href = 'mailto:reservaciones@tinjo.com?subject=' + encodeURIComponent('Evento privado · ' + $('#e-name').value.trim()) + '&body=' + encodeURIComponent(msg.replace(/\n/g, '\r\n'));
       else window.open(WA + encodeURIComponent(msg), '_blank', 'noopener');
@@ -551,6 +555,7 @@
       (amount ? ' de ₡' + String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '') + '.';
     if (to) msg += '\nPara: ' + to;
     if (from) msg += '\nDe: ' + from;
+    msg += tongue();
     $('#gift-send').href = WA + encodeURIComponent(msg);
   }
   if (giftForm) {

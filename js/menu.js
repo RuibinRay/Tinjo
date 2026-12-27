@@ -499,6 +499,7 @@
       out.push('Hora: ' + (to.time ? to.time : 'lo antes posible'));
       if (to.how === 'send' && to.addr.trim()) out.push('Dirección: ' + to.addr.trim());
     }
+    if (lang !== 'es') out.push('Idioma: ' + (lang === 'en' ? 'inglés' : 'chino'));
     out.push('');
     cartLines().forEach(function (l) {
       var s = l.qty + ' × ' + l.item.n.es;

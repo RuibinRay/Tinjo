@@ -25,7 +25,7 @@
   }
   function today() { return new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10); } // Costa Rica is always six hours behind
   function open() {
-    if (!/^[\w-]{6,40}$/.test(token)) return oops('link');
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token)) return oops('link'); // mail programs sometimes cut a link short
     post({ token: token }).then(function (x) { now = x; draw(); }, oops);
   }
   function answer(a) {

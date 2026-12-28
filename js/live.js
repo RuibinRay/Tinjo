@@ -107,10 +107,36 @@
     return '';
   }
   function text3(o) { return o && typeof o === 'object' ? { es: String(o.es || ''), en: String(o.en || o.es || ''), zh: String(o.zh || o.es || '') } : null; }
+
+  /* Rice: some dishes come with it. The kitchen says so dish by dish in admin.html (r: 1 or 0); without that, what the
+     description of the dish says counts, and then the heading of its part of the menu (r in menu-data.js).
+     The assistant of WhatsApp has the same rule (menu.ts), so that nobody is charged for rice that is included. */
+  var RICE = { es: 'Incluye arroz', en: 'Rice included', zh: '含米饭' };
+  var OTHER_RICE = /\b(?:pasta|fideos?|tallarin(?:es)?|papel|hojas?|vinagre|vino|harina|galletas?|almidon)s? de arroz\b|\barroz (?:con leche|tostado|crujiente|inflado|glutinoso)\b|\brice (?:noodles?|paper|vinegar|wine|flour|cakes?|crackers?|pudding|vermicelli)\b|\b(?:toasted|crispy|crunchy|sticky|puffed) rice\b|\bpueden? (?:pedir|agregar|anadir|acompanar|servir|ordenar)(?:se)?\b[^.;]{0,24}?\barroz\b|\bcan be (?:ordered|served|made)\b[^.;]{0,24}?\brice\b|糯米饭|可[^，。；]{0,4}(?:米饭|白饭)/g; /* rice that is something else, or only if they ask for it */
+  var NO_RICE = /\bno (?:se )?(?:incluyen?|traen?|llevan?|vienen?|sirven?|tienen?|contienen?)\b[^.;,]{0,24}\barroz\b|\bsin (?:el |su )?arroz\b|\barroz\b[^.;,]{0,20}\b(?:no incluid[oa]|aparte|por separado|adicional|extra)\b|\b(?:without|no) (?:\w+ )?rice\b|(?:\bnot|n't) (?:included?|come|served?)\b[^.;,]{0,14}\brice\b|\brice\b[^.;,]{0,14}\b(?:not included|separate(?:ly)?|extra)\b|(?:不|无|没有?|未)(?:含|配|带|附|送|包含|包括|提供)?(?:茉莉香|白|糙)?(?:米饭|白饭)|另[^，。；]{0,2}(?:米饭|白饭)|(?:米饭|白饭)[^，。；]{0,2}(?:另|不含|不包)/;
+  var WITH_RICE = /\b(?:incluyen?|traen?|con|sobre|acompanad[oa]s? (?:de|por)|porcion de|includ(?:es?|ing)|with|over|on|and|plus)\b[^.;]{0,60}?\b(?:arroz|rice)\b|\barroz\b[^.;]{0,14}\bincluid[oa]\b|\brice\b[^.;]{0,14}\bincluded\b|(?:配|含|附|送|带|搭|加|连)[^，。；]{0,10}(?:米饭|白饭)/;
+  function saysRice(d) { /* what a description says: 1 rice comes with the dish, 0 it does not, null nothing */
+    var s = d ? [d.es, d.en, d.zh].filter(Boolean).join(' . ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’´`]/g, "'").replace(OTHER_RICE, ' ') : '';
+    return NO_RICE.test(s) ? 0 : WITH_RICE.test(s) ? 1 : null;
+  }
+  function riceOf(own, d, cat) { /* 0 no; 1 yes, to be told; 2 yes, and its description says so */
+    var said = saysRice(d);
+    return own === 0 ? 0 : said === 1 ? 2 : own === 1 || (said === null && cat && cat.r) ? 1 : 0;
+  }
+  function riceText(it, cat, l) { return it.r === 1 ? (cat && cat.r ? cat.r[l] || cat.r.es : RICE[l] || RICE.es) : ''; }
+  /* in print a heading says it for all of its dishes; when one of them comes without, the others say it themselves */
+  function riceAll(cat, items) { return !!cat.r && items.every(function (i) { return i.r; }); }
+  function riceIntro(text, cat, items) {
+    if (!cat.r || riceAll(cat, items)) return text;
+    return text.replace(/\s*[^.。]*\b(?:arroz|rice)\b[^.。]*\./i, '').replace(/[，,]?配[^。，]*米饭/, '').replace(/^。/, '').trim();
+  }
+  function riceNote(it, cat, items, l) { return riceAll(cat, items) ? '' : riceText(it, cat, l); }
+  function riceWith(name) { return /arroz/i.test(name) ? '' : / con /.test(name) && name.indexOf(' - ') < 0 ? ' y arroz' : ' con arroz'; } /* in the order that the house reads */
+
   function mergeMenu(base, marks) {
     var rows = {}, known = {}, day = today(), cats = {}, all = [];
     data.dishes.forEach(function (r) { rows[r.id] = r; });
-    base.cats.forEach(function (c) { cats[c.id] = 1; });
+    base.cats.forEach(function (c) { cats[c.id] = c; });
     var outMarks = {};
     Object.keys(marks || {}).forEach(function (k) { outMarks[k] = marks[k]; });
 
@@ -132,6 +158,7 @@
         if (typeof d.m === 'string') outMarks[x.id] = d.m;
         if (d.pf === 0 || d.pf === 1) x.pf = d.pf; /* the photograph in the printed carta: never, always */
       }
+      x.r = riceOf(r && r.data ? r.data.r : undefined, x.d, cats[x.c]);
       if (r && r.badge) x.badge = r.badge; else delete x.badge;
       x.out = !!(r && (r.sold_out || (r.sold_out_until && r.sold_out_until >= day)));
       x._o = r && typeof r.sort === 'number' ? r.sort : order;
@@ -158,7 +185,8 @@
     get data() { return data; },
     on: function (cb) { listeners.push(cb); },
     refresh: refresh, ping: ping, today: today, addDays: addDays, within: within,
-    specialDay: specialDay, hoursFor: hoursFor, mergeMenu: mergeMenu, safeImg: safeImg
+    specialDay: specialDay, hoursFor: hoursFor, mergeMenu: mergeMenu, safeImg: safeImg,
+    saysRice: saysRice, riceOf: riceOf, riceText: riceText, riceIntro: riceIntro, riceNote: riceNote, riceWith: riceWith
   };
 
   /* ---------- the notice at the top of the page ---------- */

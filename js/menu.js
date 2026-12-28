@@ -73,6 +73,10 @@
     return ' <span class="marks">' + (m.veg ? vegHTML(m.veg) : '') + (m.hot ? hotHTML(m.hot) : '') +
       (m.o ? '<span class="vh">' + esc(t('mark.from', { n: t('place.' + m.o) })) + '</span>' : '') + '</span>';
   }
+  function riceHTML(it) { /* rice that comes with the dish, unless its description says so already */
+    var s = LIVE ? LIVE.riceText(it, CATS[it.c], lang) : '';
+    return s ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5.500 11c.4-3.200 3.100-5.200 6.500-5.200s6.100 2 6.500 5.200M2.800 11h18.400c0 4.200-2.600 7-5.700 8.200h-7C5.400 18 2.800 15.200 2.800 11z" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(s) : '';
+  }
   function legendHTML() {
     return '<span class="legend-item">' + vegHTML(1) + esc(t('mark.veg')) + '</span>' +
       '<span class="legend-item">' + vegHTML(2) + esc(t('mark.vegopt')) + '</span>' +
@@ -266,6 +270,7 @@
     h += '<div class="dish-text">' + '<h3>' + esc(name) + marksHTML(mk) + '</h3>';
     if (orig) h += '<p class="dish-orig" lang="es">' + esc(orig) + '</p>';
     if (it.d) h += '<p class="dish-desc">' + esc(L(it.d)) + '</p>';
+    var rice = riceHTML(it); if (rice) h += '<p class="dish-rice">' + rice + '</p>';
     var tags = (it.badge ? ['badge.' + it.badge] : []).concat((it.t || []).map(function (k) { return 'tag.' + k; }));
     if (mk.gf && filt.gf && (it.t || []).indexOf('gf') < 0) tags.push('mark.gfopt');
     if (tags.length) h += '<p class="dish-tags">' + tags.map(function (k) { return '<span class="hl' + (k.indexOf('badge.') ? '' : ' is-badge') + '">' + esc(t(k)) + '</span>'; }).join('') + '</p>';
@@ -504,6 +509,7 @@
     cartLines().forEach(function (l) {
       var s = l.qty + ' × ' + l.item.n.es;
       if (l.variant.l) s += ' (' + l.variant.l.es + ')';
+      if (l.item.r) s += LIVE.riceWith(l.item.n.es);
       if (glutenFree && gfLines().yes.some(function (y) { return y.key === l.key; })) s += ' [sin gluten]';
       s += l.variant.p == null ? ' · precio por confirmar' : ' · ' + money(l.variant.p * l.qty, 'es');
       out.push(s);
@@ -516,6 +522,7 @@
   function lineHTML(l) {
     var name = L(l.item.n), p = l.variant.p, sub = [];
     if (l.variant.l) sub.push(esc(L(l.variant.l)));
+    if (l.item.r) sub.push(esc(t('line.rice')));
     if (p != null) sub.push(esc(t('line.each', { p: money(p) })));
     return '<li class="line" data-key="' + esc(l.key) + '">' +
       '<div class="line-t"><p class="line-n">' + esc(name) + '</p>' +
@@ -653,6 +660,7 @@
     $('#zoom-name').textContent = L(it.n);
     $('#zoom-desc').textContent = it.d ? L(it.d) : '';
     $('#zoom-desc').hidden = !it.d;
+    $('#zoom-rice').innerHTML = riceHTML(it); $('#zoom-rice').hidden = !$('#zoom-rice').innerHTML;
     $('#zoom-note').hidden = !it.ai;
     var d = $('#zoom');
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');

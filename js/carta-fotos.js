@@ -48,6 +48,7 @@
       (it.t || []).forEach(function (k) { tags += '<span class="ft-tag">' + esc(K.t('tag.' + k)) + '</span>'; });
       if (tags) h += '<p class="ft-tags">' + tags + '</p>';
       if (d) h += '<p class="ft-d">' + esc(K.near(d)) + '</p>';
+      if (Y.rice(it)) h += '<p class="ft-d is-soft">' + esc(Y.rice(it)) + '</p>';
       if (it.combo) h += '<p class="ft-d">' + esc(Y.either(it.combo.a.o)) + '</p><p class="ft-d">' + esc(Y.either(it.combo.b.o)) + '</p>';
       else if (o.same) h += '<p class="ft-d is-soft">' + o.names.map(esc).join(' · ') + '</p>';
       else if (o.pair && o.rows.every(function (r) { return r.p.length === o.rows[0].p.length && r.p.every(function (x, k) { return x[0] === o.rows[0].p[k][0]; }); })) h += '<div class="ft-v is-pair"><p><span></span>' + o.rows[0].p.map(function (x) { return '<i>' + esc(x[0]) + '</i>'; }).join('') + '</p>' + o.rows.map(function (r) { return '<p><span>' + esc(r.l) + '</span>' + r.p.map(function (x) { return '<b>' + colon(x[1]) + '</b>'; }).join('') + '</p>'; }).join('') + '</div>';
@@ -119,7 +120,7 @@
     /* ---------- sharing out the rows ---------- */
     function section(ids) {
       var photo = ids.length === 1 && (K.items(ids[0]).filter(shows).length * 2 >= K.items(ids[0]).length || (K.items(ids[0]).length === 1 && K.items(ids[0])[0].combo)), id = ids[0], name = ids.map(function (x) { return L(K.cat(x).n); }).join(' · '), rows = photo ? windows(id) : boards(ids);
-      var say = ids.length > 1 ? '' : FINE.intros[id] ? FINE.intros[id][at] : K.plan.intros[id] ? L(K.plan.intros[id]) : '', note = K.plan.notes[id] ? FINE.notes[id] ? FINE.notes[id][at] : L(K.plan.notes[id]) : '';
+      var say = ids.length > 1 ? '' : Y.intro(id), note = K.plan.notes[id] ? FINE.notes[id] ? FINE.notes[id][at] : L(K.plan.notes[id]) : '';
       if (note) { var nh = Math.ceil(K.size(cls, WALL, ['<div class="ft-note"><p>' + esc(note) + '</p></div>'])[0]); rows.push({ lo: nh, hi: nh, note: true, html: function () { return '<div class="ft-note" style="height:' + nh + 'px"><p>' + esc(note) + '</p></div>'; } }); }
       return { ids: ids, name: name, say: say, rows: rows };
     }

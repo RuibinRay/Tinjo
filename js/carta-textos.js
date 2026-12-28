@@ -189,6 +189,11 @@ window.TINJO_FINE = {
     var at = { es: 0, en: 1, zh: 2 }[K.lang], L = K.L;
     function own(it) { return ORIG[it.id] !== print(it); } /* the kitchen has touched it: its words, not ours */
     function word(it, k) { var f = FINE.items[it.id]; return f && f[k] && !own(it) ? f[k][at] : it[k] ? L(it[k]) : ''; }
+    function intro(id) { /* under the title of a section; it stops promising rice when one of its dishes comes without */
+      var s = FINE.intros[id] ? FINE.intros[id][at] : K.plan.intros[id] ? L(K.plan.intros[id]) : '', live = window.TINJO_LIVE;
+      return s && live ? live.riceIntro(s, K.cat(id), K.items(id)) : s;
+    }
+    function rice(it) { var live = window.TINJO_LIVE; return live ? live.riceNote(it, K.cat(it.c), K.items(it.c), K.lang) : ''; } /* and then each dish says it */
     function price(p) { return p == null ? '' : String(p).replace(/\B(?=(\d{3})+(?!\d))/g, K.lang === 'es' ? '\u00a0' : ','); }
     function either(o) { /* "chicken or fried tofu" */
       var w = o.map(L).map(function (x, i) { return i && K.lang !== 'zh' ? x.charAt(0).toLowerCase() + x.slice(1) : x; }), last = w.pop();
@@ -202,6 +207,6 @@ window.TINJO_FINE = {
       cut.forEach(function (c, k) { if (!pair) return rows.push({ l: L(v[k].l), p: [['', all[k]]] }); if (!seen[c[0]]) rows.push(seen[c[0]] = { l: c[0], p: [] }); seen[c[0]].p.push([c[1], all[k]]); });
       return { same: false, price: null, names: [], unit: '', pair: pair, rows: rows };
     }
-    return { at: at, own: own, word: word, price: price, either: either, marks: marks, options: options };
+    return { at: at, own: own, word: word, intro: intro, rice: rice, price: price, either: either, marks: marks, options: options };
   };
 })();

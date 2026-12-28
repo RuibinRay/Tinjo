@@ -219,6 +219,7 @@
     x.m = d && typeof d.m === 'string' ? d.m : MARKS[id] || '';
     x.pf = d && (d.pf === 0 || d.pf === 1) ? d.pf : '';
     if (!CATS[x.c]) x.c = b ? b.c : BASE.cats[0].id;
+    x.own = d && (d.r === 0 || d.r === 1) ? d.r : null; x.r = LIVE.riceOf(x.own, x.d, CATS[x.c]); /* does rice come with it? own: what the kitchen chose */
     x.badge = r ? r.badge : null; x.hidden = !!(r && r.hidden);
     x.avail = !r ? 'on' : r.hidden ? 'hidden' : r.sold_out ? 'long' : r.sold_out_until && r.sold_out_until >= LIVE.today() ? 'today' : 'on';
     x.o = r && r.sort != null ? r.sort : b ? byId[id].o : 1e6;
@@ -397,7 +398,7 @@
       return its.length ? '<h2 class="group-h">' + esc(catOptions().filter(function (o) { return o[0] === c.id; })[0][1]) + '</h2><ul class="rows">' + its.map(function (x) {
         var src = LIVE.safeImg(x.img), out = x.avail === 'today' || x.avail === 'long';
         return '<li><a class="row-go" href="#platos/' + esc(x.id) + '">' + (src ? '<img class="thumb" src="' + esc(src) + '" width="44" height="44" alt="" loading="lazy">' : '<span class="thumb is-none"><img src="assets/img/tinjo-sello.webp" alt=""></span>') +
-          '<span class="row-t"><b>' + esc(L(x.n)) + '</b><small>' + esc(priceText(x)) + (x.avail === 'today' ? pill(t('d.out'), 'bad') : x.avail === 'long' ? pill(t('p.long'), 'bad') : x.hidden ? pill(t('p.hidden')) : '') + (x.badge ? pill(t('p.' + x.badge), 'warn') : '') + '</small></span></a>' +
+          '<span class="row-t"><b>' + esc(L(x.n)) + '</b><small>' + esc(priceText(x)) + (x.avail === 'today' ? pill(t('d.out'), 'bad') : x.avail === 'long' ? pill(t('p.long'), 'bad') : x.hidden ? pill(t('p.hidden')) : '') + (x.badge ? pill(t('p.' + x.badge), 'warn') : '') + (x.r ? pill(t('p.rice')) : '') + '</small></span></a>' +
           (x.hidden ? '' : '<button type="button" class="btn quick" data-act="out" data-id="' + esc(x.id) + '" aria-pressed="' + out + '">' + T(out ? 'd.back' : 'd.out') + '</button>') + '</li>';
       }).join('') + '</ul>' : '';
     }).join('');
@@ -436,8 +437,26 @@
     if (i < 0) return list.length ? list[list.length - 1].id : '';
     return i ? list[i - 1].id : '';
   }
+  /* Rice: the kitchen says dish by dish whether it comes with it. Until then its description decides, or the heading of its part of the menu */
+  var RICE = 'p14-arroz-aromatico-de-jazmin', NO_RICE = /^(bebidas-|carta-(postres|ninos|arroces|arroz-tostado|acompanamientos)$)/; /* where nobody would ask */
+  function riceHTML(x) {
+    return part(t('d.rice.h'), '', '<div>' + seg('r', t('d.rice'), [[0, t('d.rice.0')], [1, t('d.rice.1')]], x.r ? 1 : 0) + '<p class="hint" id="r-say" aria-live="polite"></p></div>')
+      .replace('<section', '<section id="d-rice" data-own="' + (x.own === null ? '' : x.own) + '"' + (x.combo || NO_RICE.test(x.c) ? ' hidden' : ''));
+  }
+  function riceSay(f) { /* what the choice means; or that the description says the opposite */
+    var yes = +f.elements.r.value, said = LIVE.saysRice(read3(f, 'd')), odd = said !== null && said !== yes, x = byId[RICE] ? dish(RICE) : null, p = x && !x.hidden ? x.v[0].p : null, el = $('#r-say');
+    el.className = 'hint' + (odd ? ' is-warn' : ''); el.textContent = odd ? t('d.rice.odd') : yes ? t('d.rice.yes') : p ? t('d.rice.no', { p: money(p) }) : t('d.rice.ask');
+  }
+  function riceFollow(f) { /* another description or another part of the menu: what the words say counts, then what was chosen by hand */
+    var box = $('#d-rice'), c = val(f, 'c'), d = read3(f, 'd'), said = LIVE.saysRice(d), own = box.getAttribute('data-own');
+    if (f.elements.c.disabled) return;
+    if (said !== null && own !== '' && +own !== said) box.setAttribute('data-own', own = '');
+    f.elements.r.value = said !== null ? said : own !== '' ? own : LIVE.riceOf(null, d, CATS[c]) ? 1 : 0;
+    box.hidden = NO_RICE.test(c); riceSay(f);
+  }
   function viewDish(id) {
-    var isNew = id === 'nuevo', x = isNew ? { id: '', n: {}, d: null, c: flt.c || BASE.cats[0].id, v: [{ p: null }], img: '', t: [], m: '', avail: 'on', badge: 'new' } : dish(id);
+    var isNew = id === 'nuevo', x = isNew ? { id: '', n: {}, d: null, c: flt.c || BASE.cats[0].id, v: [{ p: null }], img: '', t: [], m: '', avail: 'on', badge: 'new', own: null } : dish(id);
+    if (isNew) x.r = LIVE.riceOf(null, null, CATS[x.c]);
     if (!isNew && !x.base && !x.row) return go('platos');
     var m = ' ' + x.m + ' ', has = function (k) { return m.indexOf(' ' + k + ' ') > -1; };
     var o = PLACES.filter(has)[0] || '', hot = (/hot([123])/.exec(m) || [0, 0])[1];
@@ -445,7 +464,7 @@
     shell('platos', backTo('platos', t('d.h')) + head(isNew ? t('d.new') : L(x.n)) + '<form data-form="dish" data-id="' + esc(isNew ? '' : id) + '" novalidate><div class="panel">' +
       part(t('d.avail'), '', seg('avail', t('d.avail'), ['on', 'today', 'long', 'hidden'].map(function (a) { return [a, t('d.a.' + a)]; }), x.avail)) +
       part(t('d.photo'), '', photoHTML(x.img, 'd.photo.p') + '<div>' + seg('pf', t('d.pf'), [['', t('d.pf.auto')], [1, t('d.pf.1')], [0, t('d.pf.0')]], x.pf === undefined ? '' : x.pf) + '<p class="hint">' + T('d.pf.p') + '</p></div>') +
-      part(t('d.name'), '', lang3('n', t('d.name'), x.n) + lang3('d', t('d.desc'), x.d, true)) +
+      part(t('d.name'), '', lang3('n', t('d.name'), x.n) + lang3('d', t('d.desc'), x.d, true)) + riceHTML(x) +
       part(t('d.price'), t(x.combo ? 'd.combo' : 'd.price.p'), '<div class="prices" id="prices">' + (x.combo ? priceRow({ p: x.v[0].p }, 0, false) : x.v.map(function (v, i) { return priceRow(v, i, many); }).join('')) + '</div>' +
         (x.combo ? '' : '<div><button type="button" class="btn" data-act="opt-add">' + T('d.opt.add') + '</button></div>')) +
       part(t('d.where'), '', '<div class="two is-soft">' + field(t('d.cat'), select('c', catOptions(), x.c, x.combo ? 'disabled' : '')) + field(t('d.after'), select('after', afterOptions(id, x.c), before(isNew ? '' : id, x.c))) + '</div>') +
@@ -455,6 +474,7 @@
         seg('hot', t('d.hot'), [0, 1, 2, 3].map(function (n) { return [n, t('d.hot.' + n)]; }), hot) +
         seg('gf', t('d.gf'), [['', t('d.gf.0')], ['opt', t('d.gf.opt')], ['gf', t('d.gf.gf')]], x.t.indexOf('gf') > -1 ? 'gf' : has('gfopt') ? 'opt' : '')) +
       '</div>' + saveBar('<a class="btn" href="#platos">' + T('cancel') + '</a>' + (isNew ? '' : !x.base ? '<button type="button" class="btn is-bad is-end" data-act="d-del">' + T('d.del') + '</button>' : x.changed ? '<button type="button" class="btn is-end" data-act="d-reset">' + T('d.reset') + '</button>' : '')) + '</form>');
+    riceSay($('form[data-form="dish"]'));
   }
   function slug(s) { return fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'plato'; }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
@@ -477,7 +497,8 @@
       var img = src === null ? (was ? was.img || '' : '') : src;
       var data = { c: c, n: tidy3(n), d: tidy3(d), v: v, img: img, t: tags, m: m }, b = byId[id] && byId[id].it, pf = f.elements.pf.value;
       if (pf !== '') data.pf = +pf;
-      if (b && pf === '') { /* the same as the original: keep no copy, so the original's own corrections still arrive */
+      var rice = +f.elements.r.value; if (!$('#d-rice').hidden && rice !== (LIVE.riceOf(null, data.d, CATS[c]) ? 1 : 0)) data.r = rice; /* only what the menu would not say by itself */
+      if (b && pf === '' && data.r === undefined) { /* the same as the original: keep no copy, so the original's own corrections still arrive */
         var key = function (z) { return z.trim().split(/\s+/).sort().join(' '); };
         var orig = { c: b.c, n: tidy3(b.n), d: tidy3(b.d), v: b.v.map(function (y) { return { l: tidy3(y.l), p: y.p }; }), img: b.img || '', t: b.t || [], m: key(MARKS[id] || '') };
         if (same(orig, { c: c, n: data.n, d: data.d, v: v.map(function (y) { return { l: tidy3(y.l), p: y.p }; }), img: img, t: tags, m: key(m) })) data = null;
@@ -513,7 +534,7 @@
   function cartaKids(v) { return VERS.some(function (x) { return x.id === v && x.kind === 'ninos'; }); }
   function cartaNow() { /* what the carta would print: name and prices of every dish */
     var o = {};
-    allDishes().forEach(function (x) { if (!x.hidden && x.avail !== 'long') o[x.id] = [x.n.es, x.v.map(function (v) { return v.p == null ? '' : v.p; }).join('/'), [x.c, x.d && x.d.es, x.img && x.img.slice(-40), x.pf, x.badge || '', x.v.map(function (v) { return v.l && v.l.es; }).join('/')].join('|')]; });
+    allDishes().forEach(function (x) { if (!x.hidden && x.avail !== 'long') o[x.id] = [x.n.es, x.v.map(function (v) { return v.p == null ? '' : v.p; }).join('/'), [x.c, x.d && x.d.es, x.img && x.img.slice(-40), x.pf, x.badge || '', x.v.map(function (v) { return v.l && v.l.es; }).join('/')].join('|') + (x.own === null ? '' : '|r' + x.own)]; });
     return o;
   }
   function cartaMade() { /* the last PDF of each design made on this device; the first ones were all of the classic design */
@@ -1138,6 +1159,7 @@
     if (WA.input(e.target) || !f || !$('.shell') || /^c-/.test(e.target.name)) return;
     if (f.getAttribute('data-form') !== 'team') dirty = true;
     if (e.target.closest('[data-lang3]')) missing(f);
+    if (/^d\./.test(e.target.name) && f.getAttribute('data-form') === 'dish') riceFollow(f);
     if (e.target.hasAttribute('data-l')) { /* an option the carta already knows brings its own translation */
       var w = WORDS3[e.target.value.trim().toLowerCase()], r = e.target.closest('.price-row');
       if (w) { $('[data-le]', r).value = w.en || ''; $('[data-lz]', r).value = w.zh || ''; }
@@ -1169,7 +1191,9 @@
       var id = el.form.getAttribute('data-id'), o = afterOptions(id, el.value);
       el.form.elements.after.innerHTML = o.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('');
       el.form.elements.after.value = o[o.length - 1][0];
+      riceFollow(el.form);
     }
+    if (el.name === 'r') { $('#d-rice').setAttribute('data-own', el.value); riceSay(el.form); }
     if (el.name === 'yearly') {
       var y = +LIVE.today().slice(0, 4), md = LIVE.today().slice(5), end = LIVE.addDays(LIVE.today(), 7);
       $('#s-dates').innerHTML = dateFields({ custom: true, from: el.checked ? md : y + '-' + md, to: el.checked ? end.slice(5) : end });

@@ -96,6 +96,7 @@
     var price = one || flat ? prices[0] : null;
     var h = '<div class="it"><div class="it-h"><p class="it-n">' + name + (tags ? ' ' + tags : '') + '</p>' + (price != null ? '<p class="it-p">' + money(price) + '</p>' : '') + '</div>';
     if (it.d && !noText) h += '<p class="it-d">' + esc(L(it.d)) + '</p>';
+    var rice = LIVE ? LIVE.riceNote(it, CATS[it.c], MENU.items.filter(function (i) { return i.c === it.c; }), lang) : ''; if (rice) h += '<p class="it-d">' + esc(rice) + '</p>';
     if (it.combo) h += '<p class="it-d"><b>' + esc(L(it.combo.a.n)) + ':</b> ' + esc(listed(it.combo.a.o)) + '</p><p class="it-d"><b>' + esc(L(it.combo.b.n)) + ':</b> ' + esc(listed(it.combo.b.o)) + '</p>';
     else if (flat) h += '<p class="it-d">' + esc(v.map(function (x) { return L(x.l); }).join(' · ')) + '</p>';
     else if (!one) {
@@ -155,7 +156,7 @@
       var its = by[c] = MENU.items.filter(function (i) { return i.c === c; }), d = its[0].d && its[0].d.es;
       cols[c] = CATS[c].g === 'alcohol' ? wineCols(its) : null;
       plain[c] = its.length > 2 && !!d && its.every(function (i) { return i.d && i.d.es === d; }); /* the same description on every dish: said once */
-      var intro = PLAN.intros[c] ? L(PLAN.intros[c]) : plain[c] ? L(its[0].d) : '', name = '<p class="sub">' + esc(near(L(CATS[c].n))) + '</p>';
+      var intro = PLAN.intros[c] ? LIVE ? LIVE.riceIntro(L(PLAN.intros[c]), CATS[c], its) : L(PLAN.intros[c]) : plain[c] ? L(its[0].d) : '', name = '<p class="sub">' + esc(near(L(CATS[c].n))) + '</p>';
       var top = cols[c] ? '<div class="it is-row is-top"><div class="w-n">' + name + '</div>' + cols[c].map(function (x) { return '<p class="w-p"><span class="sub">' + esc(L(x)) + '</span></p>'; }).join('') + '</div>' : multi ? name : '';
       head[c] = top + (intro ? '<p class="intro">' + esc(intro) + '</p>' : ''); again[c] = cols[c] || multi ? top : '';
       its.forEach(function (i, k) { html[i.id] = cols[c] ? wineHTML(i, cols[c]) : itemHTML(i, plain[c]); all.push({ it: i, id: i.id, cat: c, start: k === 0 }); });

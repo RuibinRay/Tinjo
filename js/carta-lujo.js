@@ -122,7 +122,8 @@
     function dish(it, said, veg) {
       var o = Y.options(it), w = K.wines(it.id), h;
       h = '<div class="lx-it"><div class="lx-h"><p class="lx-n">' + named(it, veg) + '</p>' + (!o.rows.length ? '<p class="lx-p">' + (o.unit ? '<i>' + esc(o.unit) + '</i>' : '') + price(o.price) + '</p>' : '') + '</div>';
-      var d = said ? '' : word(it, 'd'); if (d) h += '<p class="lx-d">' + esc(K.near(d)) + '</p>';
+      var d = said ? '' : word(it, 'd'), rice = Y.rice(it); if (d) h += '<p class="lx-d">' + esc(K.near(d)) + '</p>';
+      if (rice) h += '<p class="lx-v"><i>' + esc(rice) + '</i></p>';
       if (it.combo) h += '<p class="lx-v"><i>' + esc(either(it.combo.a.o)) + '</i></p><p class="lx-v"><i>' + esc(either(it.combo.b.o)) + '</i></p>';
       else if (o.same) h += '<p class="lx-v">' + o.names.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p>';
       else if (o.pair) h += o.rows.map(function (r) { return '<p class="lx-v"><span>' + esc(r.l) + '</span>' + r.p.map(function (x) { return '<span><i>' + esc(x[0]) + '</i><b>' + price(x[1]) + '</b></span>'; }).join('') + '</p>'; }).join('');
@@ -142,7 +143,7 @@
     }
     /* one section: its title, the title when it goes on in the next page, and its pieces */
     function section(id) {
-      var c = K.cat(id), its = K.items(id), veg = c.g === 'veg', small = its.length < 3 && c.g !== 'carta' && c.g !== 'veg', say = FINE.intros[id] ? FINE.intros[id][at] : K.plan.intros[id] ? L(K.plan.intros[id]) : '';
+      var c = K.cat(id), its = K.items(id), veg = c.g === 'veg', small = its.length < 3 && c.g !== 'carta' && c.g !== 'veg', say = Y.intro(id);
       var bare = its.length > 3 && its.every(function (i) { return i.v.length === 1 && i.v[0].p == null && !i.d; }), cols = /vinos|roses|espumantes/.test(id) ? glasses() : c.g === 'alcohol' ? K.wineCols(its) : null, d0 = its[0].d && its[0].d.es;
       var said = its.length > 2 && !!d0 && its.every(function (i) { return i.d && i.d.es === d0 && !own(i); }), body;
       var th = cols ? '<div class="lx-it lx-r" style="padding-bottom:5px"><p class="lx-cel"></p>' + cols.map(function (x) { return '<p class="lx-t lx-th">' + (its.some(function (i) { return i.v.some(function (v) { return v.l && v.l.es === x.es && v.p != null; }); }) ? esc(L(x).replace('1/2', '½')) : '') + '</p>'; }).join('') + '</div>' : '';

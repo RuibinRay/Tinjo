@@ -83,7 +83,7 @@ window.TINJO_WA_WHO = {
 window.TINJO_ADMIN_WA = function (A) {
   'use strict';
   var esc = A.esc, $ = A.$, $$ = A.$$, COST = window.TINJO_WA_COST, WHO = window.TINJO_WA_WHO, phone = WHO.show;
-  var DEF = { on: false, name: 'Jo', group: 20, wait1: 10, wait2: 20, mailWait: 240, from: '09:00', to: '22:30', mail: 'reservaciones@tinjo.com', sender: '', week: {}, days: {}, boss: '',
+  var DEF = { on: false, name: 'Emma', group: 20, wait1: 10, wait2: 20, mailWait: 240, from: '09:00', to: '22:30', mail: 'reservaciones@tinjo.com', sender: '', week: {}, days: {}, boss: '',
     routes: { complaint: '', invoice: 'mail', job: 'mail' }, facts: '', offers: '', pause: 4, daily: 40, cap: 800, price: 0.0113, fixed: 0 }; // as in functions/whatsapp/types.ts
   var TABS = ['reservas', 'chats', 'turnos', 'uso', 'ajustes', 'probar'], OWN = ['uso', 'ajustes'], ASK = ['today', 'later', 'group', 'order'];
   var raw = {}, st = DEF, stamp = '', staff = [], ready = null, asks = [], books = [], people = [], chat = null, q = '', extra = null, use = { month: '', days: [], n: 10 }; // what is on the page
@@ -91,7 +91,7 @@ window.TINJO_ADMIN_WA = function (A) {
 
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   function owner() { var m = A.me(); return !!m && m.role === 'owner'; }
-  function t(k, v) { v = v || {}; v.jo = st.name || 'Jo'; return A.t(k, v).replace(/m\.\./g, 'm.'); } // every text may name the assistant; and «p. m.» already ends a sentence
+  function t(k, v) { v = v || {}; v.jo = st.name || DEF.name; return A.t(k, v).replace(/m\.\./g, 'm.'); } // every text may name the assistant; and «p. m.» already ends a sentence
   function T(k, v) { return esc(t(k, v)); }
   function person(id) { return staff.filter(function (s) { return s.id === id; })[0]; }
   function active() { return staff.filter(function (s) { return s.active; }); }
@@ -348,9 +348,10 @@ window.TINJO_ADMIN_WA = function (A) {
     return '<form data-form="wa-set" novalidate><div class="panel"><div class="panel-h is-lead"><div><h2>' + T('wa.who') + '</h2><p>' + T('wa.who.p') + '</p></div></div>' + whoHTML() +
       A.part(t('wa.mails'), t('wa.mails.p'), A.field(t('wa.mail.to'), A.input('mail', st.mail, 'type="email" maxlength="254" autocapitalize="none" spellcheck="false"')) + A.field(t('wa.mail.from'), A.input('sender', st.sender, 'type="text" maxlength="160" autocapitalize="none" spellcheck="false" placeholder="Tin Jo &lt;reservas@tinjo.com&gt;"')) + num('mailWait', t('wa.mail.wait'), Math.round(st.mailWait / 60), 1, 48)) +
       A.part(t('wa.rest'), '', A.field(t('wa.k.complaint'), to('complaint')) + A.field(t('wa.k.invoice'), to('invoice')) + A.field(t('wa.k.job'), to('job'))) + '</div><div class="panel">' +
+      A.part(t('wa.name'), t('wa.name.p'), A.field(t('t.name'), A.input('name', st.name, 'type="text" maxlength="20" autocomplete="off"'), '<p class="hint"><b id="wa-hi">' + T('wa.name.hi') + '</b></p>') + '<p class="hint">' + T('wa.name.ai') + '</p>') +
       A.part(t('wa.group'), t('wa.group.p'), num('group', t('wa.group.l'), st.group, 1, 500)) +
       A.part(t('wa.alert'), t('wa.alert.p'), '<div class="two">' + A.field(t('wa.from'), A.input('from', st.from, 'type="time"')) + A.field(t('wa.to'), A.input('to', st.to, 'type="time"')) + '</div><div class="two">' + num('wait1', t('wa.wait1'), st.wait1, 2, 120) + num('wait2', t('wa.wait2'), st.wait2, 3, 240) + '</div>') +
-      A.part(t('wa.voice'), t('wa.voice.p'), A.field(t('t.name'), A.input('name', st.name, 'type="text" maxlength="20" autocomplete="off"')) + A.field(t('wa.facts'), '<textarea name="facts" rows="4" maxlength="3000">' + esc(st.facts) + '</textarea>', '<p class="hint">' + T('wa.facts.p') + '</p>') + A.field(t('wa.offers'), '<textarea name="offers" rows="3" maxlength="1500">' + esc(st.offers) + '</textarea>', '<p class="hint">' + T('wa.offers.p') + '</p>')) +
+      A.part(t('wa.voice'), t('wa.voice.p'), A.field(t('wa.facts'), '<textarea name="facts" rows="4" maxlength="3000">' + esc(st.facts) + '</textarea>', '<p class="hint">' + T('wa.facts.p') + '</p>') + A.field(t('wa.offers'), '<textarea name="offers" rows="3" maxlength="1500">' + esc(st.offers) + '</textarea>', '<p class="hint">' + T('wa.offers.p') + '</p>')) +
       A.part(t('wa.limits'), t('wa.limits.p'), num('pause', t('wa.pause.l'), st.pause, 1, 72) + '<div class="two is-soft">' + num('daily', t('wa.daily'), st.daily, 5, 500) + num('cap', t('wa.cap'), st.cap, 20, 20000) + '</div>') +
       '</div>' + A.saveBar() + '</form><section class="panel" id="wa-link">' + linkHTML() + '</section>';
   }
@@ -558,7 +559,7 @@ window.TINJO_ADMIN_WA = function (A) {
     }
   }
   var typing = 0;
-  function input(el) { if (/^(boss|desk)\./.test(el.name)) whoHints(el.form); if (el.id === 'use-n') { use.n = +el.value; useCalc(); return true; } if (el.id === 'wa-q') { q = el.value; clearTimeout(typing); typing = setTimeout(function () { loadPeople().then(draw, A.oops); }, 300); return true; } return el.hasAttribute('data-soft'); }
+  function input(el) { if (/^(boss|desk)\./.test(el.name)) whoHints(el.form); if (el.name === 'name' && $('#wa-hi')) $('#wa-hi').textContent = A.t('wa.name.hi', { jo: el.value.trim() || st.name }); if (el.id === 'use-n') { use.n = +el.value; useCalc(); return true; } if (el.id === 'wa-q') { q = el.value; clearTimeout(typing); typing = setTimeout(function () { loadPeople().then(draw, A.oops); }, 300); return true; } return el.hasAttribute('data-soft'); }
 
   /* ---------- trial mode: a made-up evening ---------- */
   var sample = {
@@ -578,11 +579,11 @@ window.TINJO_ADMIN_WA = function (A) {
       ready = { ready: { whatsapp: true, secret: true, account: true, claude: true, email: true }, hook: A.api + '/functions/v1/whatsapp', word: '0123456789abcdef01234567' };
       var c = [{ id: 'c1', name: 'Ana', phone: '50688880011', lang: 'es', last_in: at(3) }, { id: 'c2', name: 'Laura', phone: '50688880012', lang: 'en', last_in: at(12) }, { id: 'c3', name: '陈先生', phone: '50688880013', lang: 'zh', last_in: at(95) }, { id: 'c4', name: 'Kevin', phone: '50688880014', lang: 'es', last_in: at(26) }, { id: 'c5', name: 'Sofía', phone: '50688880015', lang: 'es', last_in: at(1500) }];
       sample.list = {
-        c1: [m('in', 'cliente', 'Buenas, tienen campo hoy para 4?', 6), m('out', 'Jo', '¡Buenas! Soy Jo, asistente virtual de Tin Jo.\n¿A qué hora?', 6), m('in', 'cliente', 'A las 7, Ana Rojas. Una persona es alérgica al maní', 4), m('out', 'Jo', 'Anotado: mesa para 4 ' + sample.said({ day: d, time: '19:00' }) + ', a nombre de Ana Rojas. Anoté la alergia para la cocina. Le confirmo en unos minutos.', 3)],
-        c2: [m('in', 'cliente', 'Hi! My daughter is having a birthday party tomorrow and we need like 15 tables', 15), m('out', 'Jo', "Hello! I'm Jo, Tin Jo's virtual assistant.\nI'll pass you to a supervisor, who confirms the space. What time would you like?", 14), m('in', 'cliente', '6pm, Laura Méndez', 13), m('out', 'Jo', 'Noted: booking of 15 tables ' + sample.said({ day: A.addDays(d, 1), time: '18:00' }, 'en') + ', under Laura Méndez. A supervisor checks the space and confirms here.', 12)],
-        c3: [m('in', 'cliente', '你好，明天中午12点半，6位，姓陈', 97), m('out', 'Jo', '您好！我是 Tin Jo 的虚拟助理 Jo。\n已记下：' + sample.said({ day: A.addDays(d, 1), time: '12:30' }, 'zh') + '，6位，姓陈。同事会在这里回复您确认。', 96), m('out', 'Jo', '陈先生/女士，您的预订已确认：' + sample.said({ day: A.addDays(d, 1), time: '12:30' }, 'zh') + '，6位。期待您的光临！', 95)],
-        c4: [m('in', 'cliente', 'Quiero hablar con alguien, me cobraron dos veces', 26), m('out', 'Jo', '¡Buenas! Soy Jo, asistente virtual de Tin Jo.\nLamento lo que pasó. Le paso su mensaje a un supervisor, que le responde por aquí.', 26)],
-        c5: [m('in', 'cliente', '¿El pad thai tiene maní?', 1502), m('out', 'Jo', '¡Buenas! Soy Jo, asistente virtual de Tin Jo.\nSí, el pad thai lleva maní.', 1501), m('in', 'cliente', 'Gracias!', 1500), m('out', 'Jo', 'Con mucho gusto.', 1500)]
+        c1: [m('in', 'cliente', 'Buenas, tienen campo hoy para 4?', 6), m('out', st.name, '¡Buenas! Soy ' + st.name + ', de Tin Jo.\n¿A qué hora?', 6), m('in', 'cliente', 'A las 7, Ana Rojas. Una persona es alérgica al maní', 4), m('out', st.name, 'Anotado: mesa para 4 ' + sample.said({ day: d, time: '19:00' }) + ', a nombre de Ana Rojas. Anoté la alergia para la cocina. Le confirmo en unos minutos.', 3)],
+        c2: [m('in', 'cliente', 'Hi! My daughter is having a birthday party tomorrow and we need like 15 tables', 15), m('out', st.name, "Hello! I'm " + st.name + ", from Tin Jo.\nI'll pass you to a supervisor, who confirms the space. What time would you like?", 14), m('in', 'cliente', '6pm, Laura Méndez', 13), m('out', st.name, 'Noted: booking of 15 tables ' + sample.said({ day: A.addDays(d, 1), time: '18:00' }, 'en') + ', under Laura Méndez. A supervisor checks the space and confirms here.', 12)],
+        c3: [m('in', 'cliente', '你好，明天中午12点半，6位，姓陈', 97), m('out', st.name, '您好！我是 Tin Jo 的 ' + st.name + '。\n已记下：' + sample.said({ day: A.addDays(d, 1), time: '12:30' }, 'zh') + '，6位，姓陈。同事会在这里回复您确认。', 96), m('out', st.name, '陈先生/女士，您的预订已确认：' + sample.said({ day: A.addDays(d, 1), time: '12:30' }, 'zh') + '，6位。期待您的光临！', 95)],
+        c4: [m('in', 'cliente', 'Quiero hablar con alguien, me cobraron dos veces', 26), m('out', st.name, '¡Buenas! Soy ' + st.name + ', de Tin Jo.\nLamento lo que pasó. Le paso su mensaje a un supervisor, que le responde por aquí.', 26)],
+        c5: [m('in', 'cliente', '¿El pad thai tiene maní?', 1502), m('out', st.name, '¡Buenas! Soy ' + st.name + ', de Tin Jo.\nSí, el pad thai lleva maní.', 1501), m('in', 'cliente', 'Gracias!', 1500), m('out', st.name, 'Con mucho gusto.', 1500)]
       };
       people = c.map(function (x) { x.paused_until = null; x.last = sample.list[x.id].slice(-1); return x; });
       var b = function (o) { return Object.assign({ what: 'table', status: 'confirmed', time: null, people: null, tables: null, phone: null, room: null, occasion: null, allergy: null, note: null, detail: null, how: null, address: null, total: null, lang: 'es' }, o); };
@@ -608,9 +609,9 @@ window.TINJO_ADMIN_WA = function (A) {
         var b = r.booking, L = r.contact.lang, w = b && (typeof x.answer === 'object' ? { day: x.answer.day || b.day, time: x.answer.time } : b);
         ok.code = x.answer === 'yes' ? 'confirmed' : x.answer === 'no' ? 'refused' : x.answer === 'mine' ? 'mine' : 'offered';
         var en = L === 'en', first = b && b.name.split(' ')[0], full = b && (en ? 'We have no space left ' + sample.said(b, L) : up(sample.said(b, L)) + ' ya no nos queda campo');
-        if (b && x.answer === 'yes') { b.status = 'confirmed'; sample.add(r.contact, 'Jo', en ? 'All set, ' + first + '! Your ' + (b.people ? 'table for ' + b.people : 'booking of ' + b.tables + ' tables') + ' is confirmed: ' + sample.said(b, L) + '. See you then!' : '¡Listo, ' + first + '! Queda confirmada su ' + (b.people ? 'mesa para ' + b.people : 'reserva de ' + b.tables + ' mesas') + ': ' + sample.said(b, L) + ' ¡Les esperamos!'); }
-        if (b && x.answer === 'no') { books = books.filter(function (y) { return y !== b; }); sample.add(r.contact, 'Jo', full + (en ? '. Would another time or day work for you?' : '. ¿Le sirve otra hora u otro día?')); }
-        if (ok.code === 'offered') { r.status = 'offered'; r.offer = w; asks.push(r); sample.add(r.contact, 'Jo', full + (en ? ', but we do ' + sample.said(w, L) + '. Shall I book it?' : ', pero sí ' + sample.said(w, L) + '. ¿Se la reservo?')); }
+        if (b && x.answer === 'yes') { b.status = 'confirmed'; sample.add(r.contact, st.name, en ? 'All set, ' + first + '! Your ' + (b.people ? 'table for ' + b.people : 'booking of ' + b.tables + ' tables') + ' is confirmed: ' + sample.said(b, L) + '. See you then!' : '¡Listo, ' + first + '! Queda confirmada su ' + (b.people ? 'mesa para ' + b.people : 'reserva de ' + b.tables + ' mesas') + ': ' + sample.said(b, L) + ' ¡Les esperamos!'); }
+        if (b && x.answer === 'no') { books = books.filter(function (y) { return y !== b; }); sample.add(r.contact, st.name, full + (en ? '. Would another time or day work for you?' : '. ¿Le sirve otra hora u otro día?')); }
+        if (ok.code === 'offered') { r.status = 'offered'; r.offer = w; asks.push(r); sample.add(r.contact, st.name, full + (en ? ', but we do ' + sample.said(w, L) + '. Shall I book it?' : ', pero sí ' + sample.said(w, L) + '. ¿Se la reservo?')); }
       }
       if (x.do === 'cancel') books = books.filter(function (y) { return y.id !== x.booking; });
       if (x.do === 'pause' && c) c.paused_until = x.hours ? new Date(Date.now() + x.hours * 3600e3).toISOString() : null;
@@ -625,14 +626,14 @@ window.TINJO_ADMIN_WA = function (A) {
       return new Promise(function (done) { setTimeout(function () { done(ok); }, 250); });
     },
     lab: function () { /* the example that is shown without an account */
-      var L = A.lang(), x = function (es, en, zh) { return L === 'zh' ? zh : L === 'en' ? en : es; }, b = { day: A.addDays(A.today(), 1), time: '18:00' }, when = sample.said(b, L), who = x('Laura Méndez', 'Emma Clark', '陈美玲'), buttons = function () { return [].map.call(arguments, function (s) { return { title: s }; }); };
+      var L = A.lang(), x = function (es, en, zh) { return L === 'zh' ? zh : L === 'en' ? en : es; }, b = { day: A.addDays(A.today(), 1), time: '18:00' }, when = sample.said(b, L), who = x('Laura Méndez', 'Grace Clark', '陈美玲'), buttons = function () { return [].map.call(arguments, function (s) { return { title: s }; }); };
       return [{ dir: 'in', text: x('Hola, mi hija cumple años mañana y necesitamos como 15 mesas', 'Oh, my daughter is having a birthday party tomorrow and we need like 15 tables', '你好，明天我女儿生日，大概需要15张桌子') },
-        { dir: 'out', text: x('¡Buenas! Soy Jo, asistente virtual de Tin Jo.\nLe paso con un supervisor, que confirma el espacio. ¿A qué hora?', "Hello! I'm Jo, Tin Jo's virtual assistant.\nI'll pass you to a supervisor, who confirms the space. What time would you like?", '您好！我是 Tin Jo 的虚拟助理 Jo。\n我帮您转给主管确认场地。请问几点？'), list: { open: x('Elegir hora', 'Choose a time', '选择时间'), rows: buttons.apply(null, ['12:00', '12:30', '13:00', '14:00', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30'].map(function (h) { return A.hour(h); })) } },
+        { dir: 'out', text: x('¡Buenas! Soy ' + st.name + ', de Tin Jo.\nLe paso con un supervisor, que confirma el espacio. ¿A qué hora?', "Hello! I'm " + st.name + ", from Tin Jo.\nI'll pass you to a supervisor, who confirms the space. What time would you like?", '您好！我是 Tin Jo 的 ' + st.name + '。\n我帮您转给主管确认场地。请问几点？'), list: { open: x('Elegir hora', 'Choose a time', '选择时间'), rows: buttons.apply(null, ['12:00', '12:30', '13:00', '14:00', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30'].map(function (h) { return A.hour(h); })) }, foot: x('Asistente de IA', 'AI assistant', 'AI 助理') },
         { dir: 'in', text: A.hour(b.time) },
         { to: 'Carmen', text: 'Reserva especial\n15 mesas · ' + sample.said(b).replace(' a las', ',') + '\nA nombre de ' + who + ' · +506 0000-0000\nOcasión: Cumpleaños de la hija' + x('', '\nEscribe en inglés.', '\nEscribe en chino.'), buttons: buttons('Sí, confirmar', 'No se puede', 'Otra hora') },
         { dir: 'out', text: x('Anotado: reserva de 15 mesas ' + when + ', a nombre de ' + who + '. Un supervisor revisa el espacio y le confirma por aquí.', 'Noted: booking of 15 tables ' + when + ', under ' + who + '. A supervisor checks the space and confirms here.', '已记下：' + when + '，15桌，' + who + '。主管确认场地后，会在这里回复您。'), buttons: buttons.apply(null, x(['Cambiar', 'Cancelar'], ['Change it', 'Cancel it'], ['更改', '取消'])) },
         { to: 'Carmen', own: true, text: 'Sí, confirmar' }, { to: 'Carmen', text: 'Listo, ya le confirmé a ' + who + '.' },
-        { dir: 'out', text: x('¡Listo, Laura! Queda confirmada su reserva de 15 mesas: ' + when + ' ¡Les esperamos!', 'All set, Emma! Your booking of 15 tables is confirmed: ' + when + '. See you then!', who + '，您的预订已确认：' + when + '，15桌。期待您的光临！'), link: { title: x('Cómo llegar', 'Get directions', '怎么走'), url: 'https://waze.com/ul/hd1u0qzg44' } }];
+        { dir: 'out', text: x('¡Listo, Laura! Queda confirmada su reserva de 15 mesas: ' + when + ' ¡Les esperamos!', 'All set, Grace! Your booking of 15 tables is confirmed: ' + when + '. See you then!', who + '，您的预订已确认：' + when + '，15桌。期待您的光临！'), link: { title: x('Cómo llegar', 'Get directions', '怎么走'), url: 'https://waze.com/ul/hd1u0qzg44' } }];
     }
   };
   return { view: view, act: act, submit: submit, input: input };
@@ -664,7 +665,7 @@ window.TINJO_WA_LAB = function (box, o) {
   }
   function tapOf(m, id) { return (m.buttons || []).concat(m.list ? m.list.rows : []).filter(function (b) { return b.id === id; })[0]; }
   function bubble(m, i) {
-    var e = document.createElement('div'), own = m.to ? m.own : m.dir === 'in', under = '';
+    var e = document.createElement('div'), own = m.to ? m.own : m.dir === 'in', under = '', time = m.at == null ? '' : '<time>' + esc(clock(m.at)) + '</time>';
     function tap(k, b) { return '<button type="button" class="btn' + (m.used ? m.used === b.id ? ' is-on' : ' is-done' : '') + '" data-lab="' + k + '" data-n="' + i + '" data-id="' + esc(b.id || '') + '">' + esc(b.title) + '</button>'; }
     if (m.to === 'note' || m.dir === 'note') { e.className = 'wa-day'; e.textContent = m.text; return e; }
     (m.buttons || []).forEach(function (b) { under += tap('tap', b); });
@@ -673,7 +674,7 @@ window.TINJO_WA_LAB = function (box, o) {
     if (m.link) under += '<a class="btn" href="' + esc(m.link.url) + '" target="_blank" rel="noopener">' + esc(m.link.title) + '</a>';
     e.className = 'wa-b' + (own ? ' is-own' : '') + (m.to === 'mail' ? ' is-mail' : '');
     e.innerHTML = (m.to ? '<small class="wa-to">' + esc(m.to === 'mail' ? t('wa.l.mail') : own ? m.to : t('wa.l.to', { n: m.to })) + '</small>' : '') +
-      '<p>' + esc(m.text).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(\d) ([ap]\.) (m\.)/g, '$1&nbsp;$2&nbsp;$3').replace(/(?:\+\d+ )?\d{4}-\d{4}/g, '<span class="wa-nb">$&</span>') + (m.at == null ? '' : ' <time>' + esc(clock(m.at)) + '</time>') + '</p>' + (under ? '<div class="wa-bt">' + under + '</div>' : '');
+      '<p>' + esc(m.text).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(\d) ([ap]\.) (m\.)/g, '$1&nbsp;$2&nbsp;$3').replace(/(?:\+\d+ )?\d{4}-\d{4}/g, '<span class="wa-nb">$&</span>') + (m.foot ? '<span class="wa-end"><small class="wa-foot">' + esc(m.foot) + '</small>' + time + '</span>' : time && ' ' + time) + '</p>' + (under ? '<div class="wa-bt">' + under + '</div>' : '');
     return e;
   }
   function see(e) { /* the last message whole or, if it does not fit, from its first line */
@@ -736,7 +737,7 @@ window.TINJO_WA_LAB = function (box, o) {
       if (dead) return false;
       kept = r.kept;
       if (mine && mine.at == null) { mine.at = kept.clock; els[before].replaceWith(els[before] = bubble(mine, before)); }
-      var said = r.said.map(function (m) { return m.to === 'customer' ? { dir: 'out', text: m.text, buttons: m.buttons, list: m.list, link: m.link, place: m.place, at: kept.clock } : { to: m.to, staff: m.staff, text: m.text, buttons: m.buttons, at: kept.clock }; });
+      var said = r.said.map(function (m) { return m.to === 'customer' ? { dir: 'out', text: m.text, buttons: m.buttons, list: m.list, link: m.link, place: m.place, foot: m.foot, at: kept.clock } : { to: m.to, staff: m.staff, text: m.text, buttons: m.buttons, at: kept.clock }; });
       if (!turn.minutes) said = said.filter(function (m) { return !!m.to === team; }).concat(said.filter(function (m) { return !!m.to !== team; })); // first the answer to whoever wrote
       if (!said.length && turn.minutes) said.push({ to: 'note', text: t('wa.l.quiet') });
       return said.reduce(function (p, m, i) {
